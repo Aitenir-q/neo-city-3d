@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neo City — выбор квартиры</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/fonts/400.css">
+  <link rel="stylesheet" href="vendor/fonts/700.css">
+  <link rel="stylesheet" href="css/styles.css?v=a3d909a916">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js?v=a3d909a916"></script>
+  <link rel="modulepreload" href="js/bar.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/district.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/geom.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b1.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b2.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b3.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b4.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b5.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/plans/b7.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/project.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/data/styles.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/dialogs.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/favorites.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/icons.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/markers.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/model/layout.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/schematic.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/screens/about.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/screens/gallery.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/screens/home.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/screens/search.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/ui.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/assets.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/baked.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/carpentry.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/cars.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/charts.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/collections.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/director.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/district.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/evening.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/facade.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/figures.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/floor.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/furniture.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/glow.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/grade.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/grass.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/impostors.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/interior.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/lamps.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/land.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/mountains.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/occlusion.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/outing.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/people.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/plaza.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/selection.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/shapes.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/showcase.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/sign.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/site.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/sky.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/skylight.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/stage.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/steps.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/textures.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/tower.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/vegetation.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/walk.js?v=a3d909a916">
+  <link rel="modulepreload" href="js/world/yard.js?v=a3d909a916">
+  <link rel="modulepreload" href="vendor/three/build/three.module.js">
+  <link rel="modulepreload" href="vendor/three/build/three.core.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/loaders/GLTFLoader.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/utils/SkeletonUtils.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/postprocessing/Pass.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/geometries/RoundedBoxGeometry.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/environments/RoomEnvironment.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/postprocessing/GTAOPass.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/shaders/GTAOShader.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/shaders/PoissonDenoiseShader.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/shaders/CopyShader.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/math/SimplexNoise.js">
+  <link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
+</head>
+<body>
+  <div id="world"></div>
+  <div id="markers"></div>
+  <div id="fade"></div>
+  <a class="site-link" href="https://band.kg/" target="_top">На сайт</a>
+  <header class="top">
+    <a class="brand" href="#/3d">Neo City</a>
+    <button id="back" hidden></button>
+    <h1 id="title"></h1>
+  </header>
+  <p class="disclaimer">Эскизный проект. Интерьеры, окружение и вид из окон показаны условно.</p>
+  <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Карта: © участники OpenStreetMap</a>
+  <p id="hint" role="status"></p>
+  <div id="bar"></div>
+  <section id="page" hidden>
+    <button id="page-close" class="square" aria-label="Закрыть"></button>
+    <div id="page-body"></div>
+  </section>
+  <div id="waiting" role="status" hidden><p></p><span></span></div>
+  <div id="loading"><strong>Neo City</strong><span></span></div>
+</body>
+</html>
