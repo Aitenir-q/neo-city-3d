@@ -1,7 +1,8 @@
-import { BUILDINGS, apartment, building, isOffice, typeList } from '../data/project.js?v=a3d909a916';
-import { favorites } from '../favorites.js?v=a3d909a916';
-import { schematic } from '../schematic.js?v=a3d909a916';
-import { area, h, plural, unitName } from '../ui.js?v=a3d909a916';
+import { BUILDINGS, apartment, building, isOffice, typeList } from '../data/project.js?v=d78660e356';
+import { favorites } from '../favorites.js?v=d78660e356';
+import { schematic } from '../schematic.js?v=d78660e356';
+import { STATUS, statusOf, unitsOf } from '../status.js?v=d78660e356';
+import { area, h, plural, unitName } from '../ui.js?v=d78660e356';
 
 const BANDS = [
   ['any', 'Любая', 0, Infinity],
@@ -45,9 +46,14 @@ export function searchScreen(root) {
     count.textContent = found.length
       ? `${found.length} ${plural(found.length, 'планировка', 'планировки', 'планировок')}`
       : 'Таких планировок нет. Измените один из фильтров.';
-    results.replaceChildren(...found.map((t) => card(t, `#/a/${t.building.id}/${t.id}/${Math.max(t.building.first, 12)}/0`, [
-      `Дом ${t.building.id}, тип ${t.id}`, `Спален: ${t.bedrooms}. Этажи ${t.building.first}–${t.building.floors}`,
-    ])));
+    results.replaceChildren(...found.map((t) => {
+      const units = unitsOf(t.building, { type: t.id }), free = units.filter((id) => statusOf(id) === 'free');
+      // A card leads to one that can still be had, about halfway up.
+      return card(t, `#/a/${free[free.length >> 1] ?? units[units.length >> 1]}`, [
+        `Дом ${t.building.id}, тип ${t.id}`, `Свободно ${free.length} из ${units.length}`,
+        `Спален: ${t.bedrooms}. Этажи ${t.building.first}–${t.building.floors}`,
+      ]);
+    }));
   }
 
   root.append(
@@ -66,7 +72,7 @@ export function favoritesScreen(root) {
     const [buildingId, type, floor, mirrored] = id.split('/');
     const b = building(buildingId);
     const flat = apartment(b.id, type, mirrored === '1');
-    return card(flat, `#/a/${id}`, [`Дом ${b.id}, этаж ${floor}`, isOffice(b) ? unitName(b, type) : `Тип ${type}, спален: ${flat.bedrooms}`]);
+    return card(flat, `#/a/${id}`, [`Дом ${b.id}, этаж ${floor}`, STATUS[statusOf(id)], isOffice(b) ? unitName(b, type) : `Тип ${type}, спален: ${flat.bedrooms}`]);
   });
   root.append(
     h('header', { class: 'page-head' }, h('h1', null, 'Избранное')),

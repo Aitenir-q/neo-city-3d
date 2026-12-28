@@ -1,4 +1,4 @@
-import { rect as r } from '../geom.js?v=a3d909a916';
+import { rect as r } from '../geom.js?v=d78660e356';
 
 // Traced from PDF page 84. Coordinates are master drawing preview pixels; the floor is not mirrored.
 const TOP = 454, BOTTOM = 865, UPPER = 633, LOWER = 680, LEFT = 334.5, RIGHT = 1289;

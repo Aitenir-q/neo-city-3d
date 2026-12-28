@@ -2,8 +2,8 @@
 // back, one of the things standing in the window, and two names for the board above. Drawn when the district already
 // stands on the screen; until then, and from afar, the glass shows only light and vague shelves (facade.js).
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=a3d909a916';
-import { random } from './textures.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { random } from './textures.js?v=d78660e356';
 
 const NAMES = [
   ['Кофейня', 'Пекарня'], ['Продукты', 'Фермерский рынок'], ['Книги', 'Канцтовары'], ['Одежда', 'Мода и стиль'],

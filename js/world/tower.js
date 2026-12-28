@@ -4,10 +4,10 @@
 // and drawn by facade.js; what stands out of them is modelled. Everything is ordered storey by storey, so the tower can
 // be cut open at any level by drawing less of it.
 import * as THREE from 'three';
-import { floorElevation } from '../data/project.js?v=a3d909a916';
-import { WALLS } from './facade.js?v=a3d909a916';
-import { signGeometry } from './sign.js?v=a3d909a916';
-import { random } from './textures.js?v=a3d909a916';
+import { floorElevation } from '../data/project.js?v=d78660e356';
+import { WALLS } from './facade.js?v=d78660e356';
+import { signGeometry } from './sign.js?v=d78660e356';
+import { random } from './textures.js?v=d78660e356';
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const sheet = new THREE.PlaneGeometry(1, 1);

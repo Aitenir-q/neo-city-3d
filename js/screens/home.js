@@ -1,6 +1,6 @@
 // The opening screen: the project's own aerial render with every building tappable on it.
-import { BUILDINGS, unitFloors, unitsPerFloor } from '../data/project.js?v=a3d909a916';
-import { countText, s } from '../ui.js?v=a3d909a916';
+import { BUILDINGS, unitFloors, unitsPerFloor } from '../data/project.js?v=d78660e356';
+import { countText, s } from '../ui.js?v=d78660e356';
 
 const IMAGE = { src: 'assets/gallery/aerial.webp', width: 1588, height: 993 };
 

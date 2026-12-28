@@ -1,17 +1,25 @@
 // The bottom bar: building tabs, floor grid, flat card and main menu.
-import { BUILDINGS, isOffice, unitFloors, unitsPerFloor } from './data/project.js?v=a3d909a916';
-import { STYLES } from './data/styles.js?v=a3d909a916';
-import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=a3d909a916';
-import { icon } from './icons.js?v=a3d909a916';
-import { area, h } from './ui.js?v=a3d909a916';
-import { HOURS } from './world/grade.js?v=a3d909a916';
+import { BUILDINGS, isOffice } from './data/project.js?v=d78660e356';
+import { STYLES } from './data/styles.js?v=d78660e356';
+import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=d78660e356';
+import { icon } from './icons.js?v=d78660e356';
+import { STATUS, bookedHere, countStatuses, statusOf, unitId, unitsOf } from './status.js?v=d78660e356';
+import { area, h } from './ui.js?v=d78660e356';
+import { HOURS } from './world/grade.js?v=d78660e356';
 
-const item = (label, value) => h('div', { class: 'fact' }, h('span', null, label), h('strong', null, value));
+const item = (label, value, kind = '') => h('div', { class: `fact ${kind}` }, h('span', null, label), h('strong', null, value));
 
-function tabs(current, go) {
+// How many homes of the house, or of the storey if one is open, are in each state; the marks explain the plan as well.
+function counts(b, floor) {
+  const found = countStatuses(unitsOf(b, { floor }));
+  return h('div', { class: 'counts' }, Object.entries(STATUS).map(([status, name]) => h('div', { class: `fact ${status}` },
+    h('span', null, h('i', { class: 'mark' }), name), h('strong', null, String(found[status])))));
+}
+
+function tabs(current, floor, go) {
   return h('div', { class: 'strip tabs' },
     BUILDINGS.map((b) => h('button', { class: b === current ? 'on' : '', onclick: () => go(`#/b/${b.id}`) }, `Дом ${b.id}`)),
-    current && item(isOffice(current) ? 'Офисов в доме' : 'Квартир в доме', String(unitsPerFloor(current) * unitFloors(current))));
+    current && counts(current, floor));
 }
 
 // The places of the yard walk; choosing one leads straight there.
@@ -29,20 +37,22 @@ function floorGrid(b, selected, go) {
 }
 
 function card({ b, flat, floor, mode, go, onDetails, onBooking, onStyle, style, redraw }) {
-  const id = `${b.id}/${flat.id}/${floor}/${flat.mirrored ? 1 : 0}`;
-  const toFloor = (f) => go(`#/${mode}/${b.id}/${flat.id}/${f}/${flat.mirrored ? 1 : 0}`);
+  const id = unitId(b, flat, floor), status = statusOf(id), own = bookedHere(id);
+  // Floor by floor is one step of the visitor, not many.
+  const toFloor = (f) => location.replace(`#/${mode}/${unitId(b, flat, f)}`);
   const saved = isFavorite(id);
   return h('div', { class: 'strip card-bar' },
-    item('Дом', String(b.id)),
+    item('Дом', String(b.id), 'named'),
     h('div', { class: 'fact floor-step' },
       h('span', null, 'Этаж'),
       h('div', null,
         h('button', { 'aria-label': 'Этаж ниже', disabled: floor <= b.first, onclick: () => toFloor(floor - 1) }, '−'),
         h('strong', null, String(floor)),
         h('button', { 'aria-label': 'Этаж выше', disabled: floor >= b.floors, onclick: () => toFloor(floor + 1) }, '+'))),
-    isOffice(b) ? item('Офис', flat.id) : item('Тип', flat.id),
-    isOffice(b) ? null : item('Спален', String(flat.bedrooms)),
+    item(isOffice(b) ? 'Офис' : 'Тип', flat.id, 'named'),
+    isOffice(b) ? null : item('Спален', String(flat.bedrooms), 'bedrooms'),
     item('Площадь, м²', area(flat.area)),
+    h('div', { class: `fact status ${status}` }, h('span', null, 'Статус'), h('strong', null, h('i', { class: 'mark' }), own ? 'Ваша бронь' : STATUS[status])),
     h('div', { class: 'fact styles' },
       h('span', null, `Отделка: ${style.name}`),
       h('div', { class: 'swatches' }, STYLES.map((s) => h('button', {
@@ -51,7 +61,7 @@ function card({ b, flat, floor, mode, go, onDetails, onBooking, onStyle, style, 
         onclick: () => s.id !== style.id && onStyle(s.id),
       })))),
     h('div', { class: 'actions' },
-      h('button', { class: 'book', onclick: () => onBooking(id) }, icon('home'), 'Забронировать'),
+      h('button', { class: 'book', disabled: status !== 'free' && !own, onclick: () => onBooking(id) }, icon('home'), own ? 'Снять бронь' : 'Забронировать'),
       h('button', { onclick: onDetails }, icon('info'), 'Подробнее')),
     h('button', {
       class: `square heart${saved ? ' on' : ''}`, 'aria-label': saved ? 'Убрать из избранного' : 'В избранное', 'aria-pressed': saved,
@@ -122,7 +132,7 @@ export function renderBar(host, state) {
   }, icon(glyph), label)));
   host.replaceChildren(
     ...[
-      flatMode ? card(state) : mode === 'y' ? placeTabs(state) : tabs(b, go),
+      flatMode ? card(state) : mode === 'y' ? placeTabs(state) : tabs(b, mode === 'f' ? floor : null, go),
       !flatMode && b ? floorGrid(b, floor, go) : null,
       sheet,
       h('div', { class: 'menu-row' },

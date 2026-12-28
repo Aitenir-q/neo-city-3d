@@ -1,13 +1,13 @@
 // One apartment in plan coordinates (x = across the plan, z = down the plan, y = up).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { isOffice } from '../data/project.js?v=a3d909a916';
-import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=a3d909a916';
-import { surface } from './assets.js?v=a3d909a916';
-import { part } from './carpentry.js?v=a3d909a916';
-import { BARE_WALL, FINISH } from './collections.js?v=a3d909a916';
-import { furnish, greenery } from './furniture.js?v=a3d909a916';
-import { carpetSquares, wallTiles } from './textures.js?v=a3d909a916';
+import { isOffice } from '../data/project.js?v=d78660e356';
+import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=d78660e356';
+import { surface } from './assets.js?v=d78660e356';
+import { part } from './carpentry.js?v=d78660e356';
+import { BARE_WALL, FINISH } from './collections.js?v=d78660e356';
+import { furnish, greenery } from './furniture.js?v=d78660e356';
+import { carpetSquares, wallTiles } from './textures.js?v=d78660e356';
 
 export const CUT = 1.35;
 const DOOR = 2.3;
@@ -310,7 +310,8 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
     if (painted.has(key)) return;
     painted.add(key);
     const accent = kit.accents[Math.abs(Math.round(wall.at * 5 + wall.from * 3)) % kit.accents.length];
-    onWall(wall, accent, from + 0.06, to - 0.06, 0.08, wallH - 0.08, 0.008, out * (thicknessOf(wall) / 2 + 0.005));
+    // It covers the whole top of the skirting: a rim of a millimetre would show as a dotted line.
+    onWall(wall, accent, from + 0.06, to - 0.06, 0.08, wallH - 0.08, 0.012, out * (thicknessOf(wall) / 2 + 0.005));
   });
 
   // Soft shading along the foot of every wall, and along its top while indoors.

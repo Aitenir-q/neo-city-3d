@@ -3,14 +3,16 @@
 // Frames are drawn only when something changes.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LITE } from './assets.js?v=a3d909a916';
-import { mirrored } from './facade.js?v=a3d909a916';
-import { createGlow } from './glow.js?v=a3d909a916';
-import { graded } from './grade.js?v=a3d909a916';
-import { lightLamps } from './lamps.js?v=a3d909a916';
-import { createOcclusion } from './occlusion.js?v=a3d909a916';
-import { lightRange } from './mountains.js?v=a3d909a916';
-import { createSky } from './sky.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { mirrored } from './facade.js?v=d78660e356';
+import { createFrame } from './frame.js?v=d78660e356';
+import { createGlow } from './glow.js?v=d78660e356';
+import { graded } from './grade.js?v=d78660e356';
+import { lightLamps } from './lamps.js?v=d78660e356';
+import { createOcclusion } from './occlusion.js?v=d78660e356';
+import { lightRange } from './mountains.js?v=d78660e356';
+import { createPace } from './pace.js?v=d78660e356';
+import { createSky } from './sky.js?v=d78660e356';
 
 // The most one frame may advance an animation, so a slow frame never shows as a jump.
 const FRAME_CAP = 34;
@@ -31,7 +33,7 @@ const HAZE_VIEW = 400;
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
 export function createStage(host, markerLayer) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -78,15 +80,21 @@ export function createStage(host, markerLayer) {
 
   // A phone does without: the second drawing of the scene is more than it can spare.
   const occlusion = LITE ? null : createOcclusion(renderer, scene, camera);
-  const glow = createGlow(renderer);
+  const frame = createFrame(renderer), glow = createGlow(renderer);
   const drawn = new THREE.Vector2();
-  let halo = null, shade = true, haze = [0, 0];
+  let halo = null, shade = true, haze = [0, 0], detail = 1;
+  // A screen with very many dots stays sharp with fewer of them drawn; a weak card has to do with half of them each way.
+  const pace = createPace(() => Math.min(LITE ? 0.5 : 0.8, 1150 / Math.sqrt(drawn.x * drawn.y)), (share) => {
+    detail = share;
+    resize();
+  });
   // While the hours run by, the sky and the shadows are drawn anew in turns: both at once would make the picture stutter.
   let passing = false, turn = 0;
   function draw() {
+    renderer.setRenderTarget(frame.target);
     renderer.render(scene, camera);
+    frame.show(halo && glow.of(frame.target.texture, halo.from), halo?.strength);
     if (shade) occlusion?.render();
-    if (halo) glow.render(halo);
   }
 
   // Resolves when the graphics card has done all it was given, or after `limit` milliseconds.
@@ -104,8 +112,10 @@ export function createStage(host, markerLayer) {
     Object.assign(size, { w, h });
     renderer.setSize(w, h);
     renderer.getDrawingBufferSize(drawn);
-    occlusion?.setSize(drawn.x, drawn.y);
-    glow.setSize(drawn.x, drawn.y);
+    frame.setSize(drawn.x, drawn.y, detail);
+    const { width, height } = frame.target;
+    occlusion?.setSize(width, height);
+    glow.setSize(width, height);
     camera.aspect = w / h;
     // The bottom bar covers part of the picture, so the view centre is moved clear of it.
     camera.setViewOffset(w, h, -shift * w, inset / 2, w, h);
@@ -159,7 +169,7 @@ export function createStage(host, markerLayer) {
 
   const offset = new THREE.Vector3();
   function tick(now) {
-    const delta = now - lastTick;
+    const delta = now - lastTick, begun = performance.now(), moved = !still && !flight && !tween && !passing;
     lastTick = now;
     if (tween) {
       tween.step(advance(tween, delta));
@@ -213,6 +223,7 @@ export function createStage(host, markerLayer) {
       seenFrom.copy(camera.position);
       placeMarkers();
       dirty = false;
+      if (moved) pace(delta, performance.now() - begun);
       still = 0;
     } else still++;
     if (!flight && !tween) {

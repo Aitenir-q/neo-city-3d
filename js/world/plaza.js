@@ -3,7 +3,7 @@
 // angled parking and rows of trees.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { granite, random } from './textures.js?v=a3d909a916';
+import { granite, random } from './textures.js?v=d78660e356';
 
 const SCALE = 4.27;
 // The frame follows the avenue-side edge of the site boundary, so that the plaza meets its corners:

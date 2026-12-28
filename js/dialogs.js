@@ -1,7 +1,8 @@
-import { favorites, toggleFavorite } from './favorites.js?v=a3d909a916';
-import { icon } from './icons.js?v=a3d909a916';
-import { schematic } from './schematic.js?v=a3d909a916';
-import { area, h, unitName } from './ui.js?v=a3d909a916';
+import { favorites, toggleFavorite } from './favorites.js?v=d78660e356';
+import { icon } from './icons.js?v=d78660e356';
+import { schematic } from './schematic.js?v=d78660e356';
+import { bookedHere, setBooking } from './status.js?v=d78660e356';
+import { area, h, unitName } from './ui.js?v=d78660e356';
 
 // Only the word is lowercased: the type letter (А, B) stays as it is.
 const inSentence = (text) => text[0].toLowerCase() + text.slice(1);
@@ -25,13 +26,15 @@ export function detailsDialog(b, flat) {
         h('p', null, `Этажи ${b.first}–${b.floors}. Площади по эскизному проекту.`))));
 }
 
+// Books the home, or gives up a booking made before.
 export function bookingDialog(b, flat, floor, id, onChange) {
-  if (!favorites().includes(id)) {
-    toggleFavorite(id);
-    onChange();
-  }
+  const own = bookedHere(id);
+  setBooking(id, !own);
+  if (!own && !favorites().includes(id)) toggleFavorite(id);
+  onChange();
+  if (own) return;
   open('Бронирование',
     h('div', { class: 'booking' },
       h('p', { class: 'headline' }, `Дом ${b.id}, этаж ${floor}, ${inSentence(unitName(b, flat.id))}, ${area(flat.area)} м²`),
-      h('p', null, 'Покажите этот экран менеджеру отдела продаж. Помещение сохранено в «Избранном».')));
+      h('p', null, 'Бронь отмечена, помещение сохранено в «Избранном». Покажите этот экран менеджеру отдела продаж.')));
 }

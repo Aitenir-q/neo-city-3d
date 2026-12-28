@@ -2,7 +2,7 @@
 // each place sees, whether the ground around it is in the sun, and what colour the sunlit walls and the lamps throw
 // back. This takes a moment; afterwards the materials only read two small volumes, which are mixed anew for every hour.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
 
 const CELLS = LITE ? [24, 10, 24] : [36, 13, 36];
 const RAYS = 48;
@@ -181,15 +181,18 @@ export function skylit(material) {
         vec3 at = ( vPlace + facing * 3.5 - skyFrom ) / skySpan;
         vec3 rim = smoothstep( vec3( 0.0 ), vec3( 0.12 ), at ) * ( 1.0 - smoothstep( vec3( 0.88 ), vec3( 1.0 ), at ) );
         float within = rim.x * rim.z * ( 1.0 - smoothstep( 0.93, 1.0, at.y ) );
-        vec4 seen = texture( skySeen, at );
-        vec4 bounce = texture( skyBounce, at );
-        float open = mix( 1.0, clamp( seen.x + dot( seen.yzw, facing ), 0.25, 1.0 ), within );
-        // Lamps hang below the ceilings of the passages, but light mostly what stands beside them.
-        irradiance = irradiance * open + ( bounce.rgb * ( 1.0 - 0.5 * facing.y ) + skyLamp * bounce.a * ( 1.0 - 0.5 * abs( facing.y ) ) ) * within;
-        iblIrradiance *= open;
-        #ifdef STANDARD
-          radiance *= mix( open, 1.0, metalnessFactor );
-        #endif
+        // Most of the land and of the woods lies outside.
+        if ( within > 0.0 ) {
+          vec4 seen = textureLod( skySeen, at, 0.0 );
+          vec4 bounce = textureLod( skyBounce, at, 0.0 );
+          float open = mix( 1.0, clamp( seen.x + dot( seen.yzw, facing ), 0.25, 1.0 ), within );
+          // Lamps hang below the ceilings of the passages, but light mostly what stands beside them.
+          irradiance = irradiance * open + ( bounce.rgb * ( 1.0 - 0.5 * facing.y ) + skyLamp * bounce.a * ( 1.0 - 0.5 * abs( facing.y ) ) ) * within;
+          iblIrradiance *= open;
+          #ifdef STANDARD
+            radiance *= mix( open, 1.0, metalnessFactor );
+          #endif
+        }
       }`);
   };
   material.customProgramCacheKey = () => `${key}/skylit`;

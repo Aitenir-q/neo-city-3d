@@ -1,7 +1,7 @@
 // First-person movement inside a flat and round the yard. Positions are in plan coordinates of `frame`.
 import * as THREE from 'three';
-import { polygonArea } from '../data/project.js?v=a3d909a916';
-import { buildGrid, findPath, pointInPolygon, roomViewpoint, roundPath } from '../model/layout.js?v=a3d909a916';
+import { polygonArea } from '../data/project.js?v=d78660e356';
+import { buildGrid, findPath, pointInPolygon, roomViewpoint, roundPath } from '../model/layout.js?v=d78660e356';
 
 const KEYS = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',

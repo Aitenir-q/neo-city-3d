@@ -1,20 +1,20 @@
 // Moves the one 3D world between its views: district, building, storey, flat and walk.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=a3d909a916';
-import { pointInPolygon } from '../model/layout.js?v=a3d909a916';
-import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=a3d909a916';
-import { createKit } from './furniture.js?v=a3d909a916';
-import { createFloor, planFrame } from './floor.js?v=a3d909a916';
-import { createCeiling, createInterior } from './interior.js?v=a3d909a916';
-import { LITE, loadRooms } from './assets.js?v=a3d909a916';
-import { createBaked, lightName, loadLight } from './baked.js?v=a3d909a916';
-import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=a3d909a916';
-import { lamplit, warmRooms } from './lamps.js?v=a3d909a916';
-import { createSite } from './site.js?v=a3d909a916';
-import { REAL } from './vegetation.js?v=a3d909a916';
-import { finish, spread } from './steps.js?v=a3d909a916';
-import { createRing, createWalk, flatGround } from './walk.js?v=a3d909a916';
+import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=d78660e356';
+import { pointInPolygon } from '../model/layout.js?v=d78660e356';
+import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=d78660e356';
+import { createKit } from './furniture.js?v=d78660e356';
+import { createFloor, planFrame } from './floor.js?v=d78660e356';
+import { createCeiling, createInterior } from './interior.js?v=d78660e356';
+import { LITE, loadRooms } from './assets.js?v=d78660e356';
+import { createBaked, lightName, loadLight } from './baked.js?v=d78660e356';
+import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=d78660e356';
+import { lamplit, warmRooms } from './lamps.js?v=d78660e356';
+import { createSite } from './site.js?v=d78660e356';
+import { REAL } from './vegetation.js?v=d78660e356';
+import { finish, spread } from './steps.js?v=d78660e356';
+import { createRing, createWalk, flatGround } from './walk.js?v=d78660e356';
 
 const UP = new THREE.Vector3(0, 1, 0);
 // Each takes up to a hundred megabytes of the graphics card.
@@ -487,7 +487,7 @@ export function createDirector(stage, assets, marker) {
     });
     illuminate(() => {
       const look = roomsAbove();
-      stage.light({ centre, radius, look, shadow: 4096 });
+      stage.light({ centre, radius, look, shadow: LITE ? 2048 : 4096 });
       stage.setLamps(look.lamps > 0 ? lamps.map((position) => ({ position, intensity: 1.8 * look.lamps })) : [], style.mood.lamp);
     });
     const markers = unit.layout.rooms.map((room, index) => {
@@ -527,10 +527,10 @@ export function createDirector(stage, assets, marker) {
         const exposure = adapted(baked.mix(throughWindows(look, style.mood.lamp)), style.mood.lampGain);
         const seen = pastWindows(look, exposure);
         baked.lift(seen.inner, seen.rays);
-        stage.light({ centre, radius, look: seen.look, shadow: 4096 });
+        stage.light({ centre, radius, look: seen.look, shadow: LITE ? 2048 : 4096 });
         return;
       }
-      stage.light({ centre, radius, look, shadow: 4096 });
+      stage.light({ centre, radius, look, shadow: LITE ? 2048 : 4096 });
       stage.setLamps(lamps.map((l, i) => ({ position: places[i], intensity: l.intensity * gain })), style.mood.lamp);
     });
     stage.stopFlight();

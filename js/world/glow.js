@@ -1,12 +1,13 @@
-// A soft halo round the lights of the evening and, fainter, round the white walls in the sun. The finished frame is copied, its brightest parts are blurred at a
-// quarter and an eighth of the size and added back, which is cheap enough for a phone.
+// A soft halo round the lights of the evening and, fainter, round the white walls in the sun. The brightest parts of the
+// finished picture are blurred at a quarter and an eighth of the size; frame.js adds them, which is cheap enough for a
+// phone.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
 
-const shader = (uniforms, fragmentShader, options) => new THREE.ShaderMaterial({
-  uniforms, vertexShader: VERTEX, fragmentShader, depthTest: false, depthWrite: false, ...options,
+const shader = (uniforms, fragmentShader) => new THREE.ShaderMaterial({
+  uniforms, vertexShader: VERTEX, fragmentShader, depthTest: false, depthWrite: false,
 });
 
 export function createGlow(renderer) {
@@ -26,14 +27,9 @@ export function createGlow(renderer) {
       c += ( texture2D( map, vUv + step * 3.231 ).rgb + texture2D( map, vUv - step * 3.231 ).rgb ) * 0.070;
       gl_FragColor = vec4( c, 1.0 );
     }`);
-  const add = shader({ near: { value: null }, wide: { value: null }, strength: { value: 1 } }, `
-    uniform sampler2D near; uniform sampler2D wide; uniform float strength; varying vec2 vUv;
-    void main() { gl_FragColor = vec4( ( texture2D( near, vUv ).rgb * 0.4 + texture2D( wide, vUv ).rgb * 0.6 ) * strength, 1.0 ); }`,
-  { blending: THREE.AdditiveBlending, transparent: true });
   const quad = new FullScreenQuad(bright);
   const target = () => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const quarter = [target(), target()], eighth = [target(), target()];
-  let frame = null;
 
   const draw = (material, into) => {
     quad.material = material;
@@ -52,26 +48,17 @@ export function createGlow(renderer) {
 
   return {
     setSize(width, height) {
-      frame?.dispose();
-      frame = new THREE.FramebufferTexture(width, height);
-      frame.minFilter = frame.magFilter = THREE.LinearFilter;
       bright.uniforms.texel.value.set(1 / width, 1 / height);
       for (const t of quarter) t.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
       for (const t of eighth) t.setSize(Math.ceil(width / 8), Math.ceil(height / 8));
     },
-    // Parts brighter than `from` glow.
-    render({ from, strength }) {
+    // Parts of the picture brighter than `from` glow. Returns the narrow and the wide halo.
+    of(picture, from) {
       bright.uniforms.from.value = from;
-      add.uniforms.strength.value = strength;
-      renderer.setRenderTarget(null);
-      renderer.copyFramebufferToTexture(frame);
-      bright.uniforms.map.value = frame;
+      bright.uniforms.map.value = picture;
       draw(bright, quarter[0]);
-      add.uniforms.near.value = soften(quarter[0].texture, [quarter[1], quarter[0]]);
-      add.uniforms.wide.value = soften(add.uniforms.near.value, eighth);
-      renderer.autoClear = false;
-      draw(add, null);
-      renderer.autoClear = true;
+      const near = soften(quarter[0].texture, [quarter[1], quarter[0]]);
+      return { near, wide: soften(near, eighth) };
     },
   };
 }

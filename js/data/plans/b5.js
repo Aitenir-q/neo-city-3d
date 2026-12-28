@@ -1,4 +1,4 @@
-import { rect as r } from '../geom.js?v=a3d909a916';
+import { rect as r } from '../geom.js?v=d78660e356';
 
 // Traced from PDF page 60. Pixel coordinates of the tracing crop; ppm and origin (axis 1 / axis L) convert them to metres.
 export default {

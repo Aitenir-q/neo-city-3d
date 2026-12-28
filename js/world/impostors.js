@@ -2,8 +2,8 @@
 // half sphere above it, its colours apart from its shape; a tree of the wood is then a single card that is turned to the
 // eye and shows the three pictures nearest to where it is seen from, lit by the sun of the hour like everything else.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=a3d909a916';
-import { mirrored } from './facade.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { mirrored } from './facade.js?v=d78660e356';
 
 const SIDES = 8, FRAME = LITE ? 64 : 128;
 // Room left free round a tree in its picture.
@@ -187,7 +187,8 @@ export function createImpostors(kinds) {
     const { x, y, z } = (geometry.computeBoundingBox(), geometry.boundingBox.max);
     return [Math.min(1, Math.hypot(x, z) / reach), Math.min(1, Math.max(y - middle.y, middle.y) / reach)];
   });
-  const card = new THREE.PlaneGeometry(2, 2);
+  // Eight-sided: the corners of a square would hold nothing but air, and air costs as much to look up as leaves.
+  const card = new THREE.CircleGeometry(1 / Math.cos(Math.PI / 8), 8, Math.PI / 8);
   function portion(items, shadows, twins) {
     const geometry = card.clone(), dummy = new THREE.Object3D();
     const sight = new Float32Array(items.length * 3), outline = new Float32Array(items.length * 3);

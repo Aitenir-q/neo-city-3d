@@ -1,16 +1,17 @@
-import { renderBar } from './bar.js?v=a3d909a916';
-import { apartment, building, isOffice } from './data/project.js?v=a3d909a916';
-import { currentStyle } from './data/styles.js?v=a3d909a916';
-import { bookingDialog, detailsDialog } from './dialogs.js?v=a3d909a916';
-import { icon } from './icons.js?v=a3d909a916';
-import { h } from './ui.js?v=a3d909a916';
-import { markerFactory } from './markers.js?v=a3d909a916';
-import { aboutScreen } from './screens/about.js?v=a3d909a916';
-import { galleryScreen } from './screens/gallery.js?v=a3d909a916';
-import { favoritesScreen, searchScreen } from './screens/search.js?v=a3d909a916';
-import { loadAssets } from './world/assets.js?v=a3d909a916';
-import { createDirector } from './world/director.js?v=a3d909a916';
-import { createStage } from './world/stage.js?v=a3d909a916';
+import { renderBar } from './bar.js?v=d78660e356';
+import { apartment, building, isOffice } from './data/project.js?v=d78660e356';
+import { currentStyle } from './data/styles.js?v=d78660e356';
+import { bookingDialog, detailsDialog } from './dialogs.js?v=d78660e356';
+import { icon } from './icons.js?v=d78660e356';
+import { h } from './ui.js?v=d78660e356';
+import { markerFactory } from './markers.js?v=d78660e356';
+import { aboutScreen } from './screens/about.js?v=d78660e356';
+import { galleryScreen } from './screens/gallery.js?v=d78660e356';
+import { favoritesScreen, searchScreen } from './screens/search.js?v=d78660e356';
+import { unitId } from './status.js?v=d78660e356';
+import { loadAssets } from './world/assets.js?v=d78660e356';
+import { createDirector } from './world/director.js?v=d78660e356';
+import { createStage } from './world/stage.js?v=d78660e356';
 
 const PAGES = { search: searchScreen, favorites: favoritesScreen, gallery: galleryScreen, about: aboutScreen };
 
@@ -45,7 +46,9 @@ let shown = null, pendingRoom = null, resumeRoom = null, fading = null, lastBuil
 let last = { name: '3d', params: [] };
 
 back.append(icon('back', 22), 'Назад');
-back.addEventListener('click', () => history.back());
+// One level up: whoever opened a link to a flat has nothing of this site behind them.
+const LEVEL_UP = { f: ([b]) => `#/b/${b}`, a: ([b, , floor]) => `#/f/${b}/${floor}`, w: (params) => `#/a/${params.join('/')}` };
+back.addEventListener('click', () => go(LEVEL_UP[last.name]?.(last.params) ?? '#/3d'));
 document.querySelector('#page-close').append(icon('close', 24));
 document.querySelector('#page-close').addEventListener('click', () => go(shown ?? '#/3d'));
 
@@ -69,6 +72,7 @@ function world(name, params) {
     // A tower needs the full height of a wide screen, so it stands beside the bar instead of above it.
     const beside = name === 'b' && window.innerWidth > window.innerHeight * 1.2 && window.innerHeight > 500;
     const inset = beside ? 70 : barHost.offsetHeight;
+    hint.style.setProperty('--bar', `${barHost.offsetHeight}px`);
     stage.setInset(name === 'w' || name === 'y' ? 0 : inset, beside ? 0.17 : 0);
     return inset;
   };
@@ -122,11 +126,10 @@ function world(name, params) {
     director.floor(b, state.floor, options);
     say(isOffice(b) ? 'Выберите офис' : 'Выберите квартиру');
   } else if (name === 'a') {
-    title.textContent = '';
-    const walkId = `${b.id}/${state.flat.id}/${state.floor}/${state.flat.mirrored ? 1 : 0}`;
+    title.textContent = `Дом ${b.id}, ${isOffice(b) ? 'офис' : 'тип'} ${state.flat.id}`;
     director.flat(b, state.floor, state.flat.id, state.flat.mirrored, {
       ...options,
-      onRoom: (index) => { pendingRoom = index; go(`#/w/${walkId}`); },
+      onRoom: (index) => { pendingRoom = index; go(`#/w/${unitId(b, state.flat, state.floor)}`); },
     });
     say('Нажмите на комнату, чтобы зайти в неё');
   } else {

@@ -3,11 +3,11 @@
 // the city goes on with made-up quarters up to the horizon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DISTRICT } from '../data/district.js?v=a3d909a916';
-import { pointInPolygon } from '../model/layout.js?v=a3d909a916';
-import { LITE, surface } from './assets.js?v=a3d909a916';
-import { varied } from './land.js?v=a3d909a916';
-import { lawn, random, windows } from './textures.js?v=a3d909a916';
+import { DISTRICT } from '../data/district.js?v=d78660e356';
+import { pointInPolygon } from '../model/layout.js?v=d78660e356';
+import { LITE, surface } from './assets.js?v=d78660e356';
+import { varied } from './land.js?v=d78660e356';
+import { lawn, random, windows } from './textures.js?v=d78660e356';
 
 const CELL = 2;
 const pairs = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
@@ -328,9 +328,9 @@ export function createDistrict(assets, drawn) {
   const kerb = plain(0xa9a69c);
 
   // Ground cover lies in one plane. Centimetre steps are too fine for the depth buffer at a distance and the layers
-  // flicker through each other, so they are painted in this order, without depth, right after the base ground.
+  // flicker through each other, so they are painted in this order, leaving no depth, right after the base ground.
   const layers = [park, wood, ...Object.values(grounds), bank, water, path, kerb, asphalt];
-  for (const material of layers) material.depthTest = material.depthWrite = false;
+  for (const material of layers) material.depthWrite = false;
   const Y = 0.03;
 
   for (const { p, k } of DISTRICT.grounds) if (grounds[k]) add(grounds[k], flatShape(p, Y));
@@ -403,7 +403,7 @@ export function createDistrict(assets, drawn) {
     mesh.receiveShadow = true;
     // Only houses throw shadows; roads and ground cover would cost drawing time for nothing.
     mesh.castShadow = walls.has(material);
-    if (layers.includes(material)) mesh.renderOrder = layers.indexOf(material) - layers.length;
+    if (layers.includes(material)) mesh.renderOrder = 101 + layers.indexOf(material);
     group.add(mesh);
   }
 

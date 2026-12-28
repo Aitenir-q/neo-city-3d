@@ -1,11 +1,12 @@
 // A whole storey cut open: every flat or office with its furniture, set into the footprint of the tower.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { apartment, shaftPolygons, sides } from '../data/project.js?v=a3d909a916';
-import { WALL } from '../model/layout.js?v=a3d909a916';
-import { part } from './carpentry.js?v=a3d909a916';
-import { CUT, createInterior } from './interior.js?v=a3d909a916';
-import { lamplit } from './lamps.js?v=a3d909a916';
+import { apartment, shaftPolygons, sides } from '../data/project.js?v=d78660e356';
+import { WALL } from '../model/layout.js?v=d78660e356';
+import { part } from './carpentry.js?v=d78660e356';
+import { coarser } from './coarse.js?v=d78660e356';
+import { CUT, createInterior } from './interior.js?v=d78660e356';
+import { lamplit } from './lamps.js?v=d78660e356';
 
 // Maps plan coordinates of a building onto its tower: child of the building frame.
 export function planFrame(b, elevation) {
@@ -16,9 +17,13 @@ export function planFrame(b, elevation) {
   return frame;
 }
 
+// A model of more triangles than FINE is drawn simpler from above: nothing finer than GRAIN metres can be made out there.
+const FINE = 20000, GRAIN = 0.02;
+const simple = new Map();
+
 // The whole storey is drawn from far fewer objects than the separate flats: walls and boxes of
-// all flats are fused per material, and repeated furniture models are instanced.
-function combine(models) {
+// all flats are fused per material, and repeated furniture models are instanced, the finest ones in a simpler shape.
+function* combine(models) {
   const group = new THREE.Group();
   const fused = new Map(), repeated = new Map();
   const file = (map, key, item) => (map.get(key) ?? map.set(key, []).get(key)).push(item);
@@ -37,7 +42,14 @@ function combine(models) {
     group.add(merged);
   }
   for (const meshes of repeated.values()) {
-    const instanced = new THREE.InstancedMesh(meshes[0].geometry, meshes[0].material, meshes.length);
+    const [{ geometry, material, matrixWorld }] = meshes, fine = geometry.index.count / 3 > FINE;
+    if (fine && !simple.has(geometry)) {
+      const { normal } = geometry.attributes;
+      // The two sides of a leaf stay apart.
+      simple.set(geometry, coarser(geometry, GRAIN / matrixWorld.getMaxScaleOnAxis(), (i) => (normal.getY(i) > 0 ? 1 : 0)));
+      yield;
+    }
+    const instanced = new THREE.InstancedMesh(simple.get(geometry) ?? geometry, material, meshes.length);
     meshes.forEach((mesh, i) => instanced.setMatrixAt(i, mesh.matrixWorld));
     instanced.castShadow = instanced.receiveShadow = true;
     instanced.userData.shared = true;
@@ -47,8 +59,8 @@ function combine(models) {
   return group;
 }
 
-// A thin base that follows the outline of a flat: its rooms and the thickness of its walls.
-function baseOf(layout, material) {
+// The room taken up by a flat with its walls, flat on top: it is not seen itself but keeps the veil off the flat.
+function maskOf(layout, material) {
   const group = new THREE.Group();
   for (const room of layout.rooms) {
     const shape = new THREE.Shape();
@@ -56,17 +68,17 @@ function baseOf(layout, material) {
       if (i) shape.lineTo(room.poly[i], -room.poly[i + 1]);
       else shape.moveTo(room.poly[i], -room.poly[i + 1]);
     }
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: false }).rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = -0.31;
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+    group.add(new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), material));
   }
   for (const s of layout.segments) {
-    const t = (s.shared ? WALL.inner : WALL.outer) + 0.3, length = s.to - s.from + t, mid = (s.from + s.to) / 2;
-    if (s.axis === 'x') part(group, material, length, 0.3, t, mid, -0.31, s.at);
-    else part(group, material, t, 0.3, length, s.at, -0.31, mid);
+    const t = s.shared ? WALL.inner : WALL.outer, length = s.to - s.from + t, mid = (s.from + s.to) / 2;
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(...(s.axis === 'x' ? [length, t] : [t, length])).rotateX(-Math.PI / 2), material);
+    strip.position.set(s.axis === 'x' ? mid : s.at, 0, s.axis === 'x' ? s.at : mid);
+    group.add(strip);
   }
+  group.position.y = CUT + 0.01;
+  // After everything that shows, before the veil.
+  for (const mesh of group.children) mesh.renderOrder = 1;
   return group;
 }
 
@@ -76,18 +88,22 @@ export function* createFloor(b, kit) {
   const [w, d] = b.span;
   const margin = (b.size[0] - w) / 2;
   const plate = new THREE.MeshStandardMaterial({ color: 0xb8b1a5, roughness: 0.95 });
-  // A selected flat stands on a small base of its own, like a piece of a scale model.
-  const base = new THREE.MeshStandardMaterial({ color: 0xe9e4da, roughness: 0.9 });
-  const roof = new THREE.MeshStandardMaterial({ color: 0xc9c4ba, roughness: 0.95 });
   const core = new THREE.MeshStandardMaterial({ color: 0xdedad1, roughness: 0.8 });
   const glow = new THREE.MeshBasicMaterial({ color: 0xbfe4ff, toneMapped: false });
-  const storeyPlate = part(group, plate, w + margin * 2, 0.35, d + margin * 2, w / 2, -0.36, d / 2);
-  // The rest of the storey is closed by a plain slab, a little below the base of the selected flat.
-  const cap = part(group, roof, w + margin * 2, 0.3, d + margin * 2, w / 2, -0.78, d / 2);
-  cap.visible = false;
+  part(group, plate, w + margin * 2, 0.35, d + margin * 2, w / 2, -0.36, d / 2);
+  // The rest of the storey lies in the dark when a flat is chosen.
+  const veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(w + WALL.outer, d + WALL.outer).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x16283c, transparent: true, opacity: 0.62, toneMapped: false, depthWrite: false }),
+  );
+  veil.position.set(w / 2, CUT + 0.004, d / 2);
+  veil.renderOrder = 2;
+  veil.visible = false;
+  group.add(veil);
+  const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
 
   const height = b.typical - 0.3;
-  const units = [];
+  const units = [], models = [];
   for (const { id } of b.layout.types) {
     for (const mirrored of sides(b)) {
       const flat = apartment(b.id, id, mirrored);
@@ -98,14 +114,14 @@ export function* createFloor(b, kit) {
         if (s.axis === 'x') part(outline, glow, length, 0.04, 0.09, mid, CUT + 0.02, s.at);
         else part(outline, glow, 0.09, 0.04, length, s.at, CUT + 0.02, mid);
       }
-      units.push({ id, mirrored, apartment: flat, layout, model, outline, slab: baseOf(layout, base) });
+      models.push(model);
+      units.push({ id, mirrored, apartment: flat, layout, outline, mask: maskOf(layout, unseen) });
       yield;
     }
   }
 
   const common = b.layout.common ? [createInterior(apartment(b.id, 'common'), kit, { walk: false, height }).group] : [];
-  const overview = combine([...units.map((u) => u.model), ...common]);
-  group.add(overview);
+  group.add(yield* combine([...models, ...common]));
   yield;
 
   // Lift shafts and stairs of the residential cores are simplified to plain blocks.
@@ -118,16 +134,15 @@ export function* createFloor(b, kit) {
   for (const [x, z, sx, sz] of blocks) part(shafts, core, sx, CUT * 0.8, sz, x, 0, z);
   group.add(shafts);
 
-  for (const unit of units) {
-    unit.model.visible = unit.outline.visible = unit.slab.visible = false;
-    group.add(unit.model, unit.outline, unit.slab);
+  for (const { outline, mask } of units) {
+    outline.visible = mask.visible = false;
+    group.add(outline, mask);
   }
 
-  // Shows one flat on its own plate, or the whole storey.
+  // Leaves only one flat in the light, or the whole storey.
   function select(unit) {
-    overview.visible = shafts.visible = storeyPlate.visible = !unit;
-    cap.visible = Boolean(unit);
-    for (const other of units) other.model.visible = other.outline.visible = other.slab.visible = other === unit;
+    veil.visible = Boolean(unit);
+    for (const other of units) other.outline.visible = other.mask.visible = other === unit;
   }
 
   lamplit(group);

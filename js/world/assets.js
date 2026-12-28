@@ -3,8 +3,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// A phone, or a device asked to save data, gets the half-size pictures; both sets are made by tools/make_assets.py.
-export const LITE = matchMedia('(max-width: 700px), (max-height: 500px)').matches || navigator.connection?.saveData === true;
+// Graphics built into older processors, old cards, and a computer that draws without a card at all.
+const WEAK = /SwiftShader|Basic Render|llvmpipe|Intel.* U?HD Graphics|GMA|Radeon.* (HD|R[2-5]) |GeForce (GT |[2-8]\d\dM|9[1-3]0M)/;
+function weakCard() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return true;
+  const name = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return WEAK.test(name);
+}
+
+// A phone, a weak computer, or a device asked to save data, gets the half-size pictures and fewer leaves; both sets of
+// pictures are made by tools/make_assets.py.
+export const LITE = matchMedia('(max-width: 700px), (max-height: 500px)').matches || navigator.connection?.saveData === true || weakCard();
 // The size of the drawn sky (sky.js).
 export const PANORAMA = LITE ? [1024, 512] : [2048, 1024];
 const ROOT = LITE ? 'assets/ph-lite' : 'assets/ph';

@@ -3,8 +3,8 @@
 // the sun went down, and clouds lit from below. The shapes of the clouds take long to work out, so they are drawn once
 // and only coloured anew when the hour changes.
 import * as THREE from 'three';
-import { PANORAMA } from './assets.js?v=a3d909a916';
-import { RANGE, range } from './mountains.js?v=a3d909a916';
+import { PANORAMA } from './assets.js?v=d78660e356';
+import { RANGE, range } from './mountains.js?v=d78660e356';
 
 const COMMON = `
   varying vec2 vUv;
@@ -140,11 +140,12 @@ export function createSky(renderer) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    depthTest: false,
     depthWrite: false,
   }));
   dome.frustumCulled = false;
-  dome.renderOrder = -Infinity;
+  // After all solid things, so that only what is left of the picture is painted, and before the ground, which leaves no
+  // depth (site.js).
+  dome.renderOrder = 99;
   dome.userData.far = true;
 
   let shaped = false, painted = null;

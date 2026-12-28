@@ -2,10 +2,10 @@
 // round its lobes; near ones hang on real branches, and those of the woods are pictures of such trees (impostors.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LITE } from './assets.js?v=a3d909a916';
-import { createImpostors } from './impostors.js?v=a3d909a916';
-import { alongGround } from './selection.js?v=a3d909a916';
-import { leaves, random } from './textures.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { createImpostors } from './impostors.js?v=d78660e356';
+import { alongGround } from './selection.js?v=d78660e356';
+import { leaves, random } from './textures.js?v=d78660e356';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const SEEDS = [3, 14];
@@ -28,7 +28,7 @@ const tallLobes = (rnd) => [0.8, 1, 1.05, 1, 0.82, 0.55]
 // `amount` cards on the lobes. `deep` is how dark it is inside the crown, `lift` how much of the light from above
 // reaches its underside.
 function foliage(lobes, { amount, size, tiles, rnd, deep = 0.42, lift = 0.35, centre = null, spread = 0.9 }) {
-  const position = [], normal = [], uv = [], color = [], index = [];
+  const position = [], normal = [], uv = [], color = [], index = [], outer = [];
   const middle = centre ?? lobes.reduce((sum, [x, y, z]) => sum.add(new THREE.Vector3(x, y, z)), new THREE.Vector3()).divideScalar(lobes.length);
   const low = Math.min(...lobes.map(([, y, , r, s = 1]) => y - r * s)), high = Math.max(...lobes.map(([, y, , r, s = 1]) => y + r * s));
   const weights = lobes.map(([, , , r, s = 1]) => r * r * s), whole = weights.reduce((a, b) => a + b);
@@ -57,10 +57,11 @@ function foliage(lobes, { amount, size, tiles, rnd, deep = 0.42, lift = 0.35, ce
         uv.push(u + 0.25 + (flip ? -i2 : i2) * 0.244, v + 0.25 + j * 0.244);
         color.push(shade, shade, shade);
       }
-      const at = done++ * 4;
-      index.push(at, at + 1, at + 2, at, at + 2, at + 3);
+      outer.push([spot.distanceToSquared(middle), done++ * 4]);
     }
   });
+  // The outer leaves come first: what they cover is then not painted at all.
+  for (const [, at] of outer.sort((a, b) => b[0] - a[0])) index.push(at, at + 1, at + 2, at, at + 2, at + 3);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));

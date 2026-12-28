@@ -66,11 +66,11 @@ function blend(a, b, k) {
 
 const KEY = 'neo-city-time';
 export const HOURS = [6, 23];
-// The blue hour, when the lamps and the windows are alight under a sky that is still bright.
-const BLUE = 21.5;
+// What a new visitor sees first: the project in full sunshine.
+const FIRST = 17;
 // Earlier versions knew only the day and the night.
 const saved = localStorage.getItem(KEY);
-let hour = clamp({ day: 17, night: BLUE }[saved] ?? (Number(saved) || BLUE), ...HOURS);
+let hour = clamp({ day: 17, night: 21.5 }[saved] ?? (Number(saved) || FIRST), ...HOURS);
 
 export const hourNow = () => hour;
 export function setHour(next) {

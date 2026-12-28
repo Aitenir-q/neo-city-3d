@@ -1,29 +1,29 @@
 // The complex, laid out from the master plan (PDF page 15): the houses and what surrounds the plot. The yard is in
 // yard.js, the plaza in plaza.js; the surroundings come from the map (district.js).
 import * as THREE from 'three';
-import { BUILDINGS } from '../data/project.js?v=a3d909a916';
-import { pointInPolygon } from '../model/layout.js?v=a3d909a916';
-import { fleet } from './cars.js?v=a3d909a916';
-import { createDistrict } from './district.js?v=a3d909a916';
-import { createGrass } from './grass.js?v=a3d909a916';
-import { createEveningLights } from './evening.js?v=a3d909a916';
-import { LITE, surface } from './assets.js?v=a3d909a916';
-import { facadeMaterials, lamplight, mirrored } from './facade.js?v=a3d909a916';
-import { outdoorLook } from './grade.js?v=a3d909a916';
-import { showRange } from './mountains.js?v=a3d909a916';
-import { createOuting } from './outing.js?v=a3d909a916';
-import { bystanders, createPeople } from './people.js?v=a3d909a916';
-import { createPlaza } from './plaza.js?v=a3d909a916';
-import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=a3d909a916';
-import { varied } from './land.js?v=a3d909a916';
-import { createSkylight, skylit } from './skylight.js?v=a3d909a916';
-import { finish, spread } from './steps.js?v=a3d909a916';
-import { lawn, pavers, random, slabs } from './textures.js?v=a3d909a916';
-import { createSelection } from './selection.js?v=a3d909a916';
-import { createVegetation } from './vegetation.js?v=a3d909a916';
-import { createShops, createTower } from './tower.js?v=a3d909a916';
-import { paintShowcase } from './showcase.js?v=a3d909a916';
-import { BOUNDARY, createYard } from './yard.js?v=a3d909a916';
+import { BUILDINGS } from '../data/project.js?v=d78660e356';
+import { pointInPolygon } from '../model/layout.js?v=d78660e356';
+import { fleet } from './cars.js?v=d78660e356';
+import { createDistrict } from './district.js?v=d78660e356';
+import { createGrass } from './grass.js?v=d78660e356';
+import { createEveningLights } from './evening.js?v=d78660e356';
+import { LITE, surface } from './assets.js?v=d78660e356';
+import { facadeMaterials, lamplight, mirrored } from './facade.js?v=d78660e356';
+import { outdoorLook } from './grade.js?v=d78660e356';
+import { showRange } from './mountains.js?v=d78660e356';
+import { createOuting } from './outing.js?v=d78660e356';
+import { bystanders, createPeople } from './people.js?v=d78660e356';
+import { createPlaza } from './plaza.js?v=d78660e356';
+import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=d78660e356';
+import { varied } from './land.js?v=d78660e356';
+import { createSkylight, skylit } from './skylight.js?v=d78660e356';
+import { finish, spread } from './steps.js?v=d78660e356';
+import { lawn, pavers, random, slabs } from './textures.js?v=d78660e356';
+import { createSelection } from './selection.js?v=d78660e356';
+import { createVegetation } from './vegetation.js?v=d78660e356';
+import { createShops, createTower } from './tower.js?v=d78660e356';
+import { paintShowcase } from './showcase.js?v=d78660e356';
+import { BOUNDARY, createYard } from './yard.js?v=d78660e356';
 
 // The hours for which the soft light is worked out.
 const STOPS = [6, 8, 10, 12, 14, 16, 18, 20, 21.5, 23];
@@ -95,8 +95,10 @@ export function createSite(assets) {
   const plain = new THREE.Mesh(base, meadow);
   plain.rotation.x = -Math.PI / 2;
   plain.receiveShadow = true;
-  // Drawn before the map's ground cover, which is painted over it without depth (district.js).
-  plain.renderOrder = -100;
+  // Drawn after all that stands on it, which then costs nothing twice, and before the map's ground cover, which is
+  // painted over it (district.js).
+  meadow.depthWrite = false;
+  plain.renderOrder = 100;
   group.add(plain);
 
   group.add(ground(AVENUE, asphalt, 0.08));
@@ -336,8 +338,8 @@ export function createSite(assets) {
       await stage.compile({ what: people, between: () => {} });
       decoration.add(people);
       for (const mesh of people.children) {
-        casters.push(mesh);
-        selection.add(mesh, { size: 1.9 });
+        if (mesh.castShadow) casters.push(mesh);
+        selection.add(mesh, { size: 1.9, ...mesh.userData.seen });
       }
       everything()?.();
     })()),

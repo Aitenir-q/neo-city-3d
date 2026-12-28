@@ -1,7 +1,7 @@
 // The pieces that furniture is put together from, and the small things that stand on it.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { random } from './textures.js?v=a3d909a916';
+import { random } from './textures.js?v=d78660e356';
 
 export function part(group, material, w, h, d, x, y, z, radius = 0) {
   const geometry = radius

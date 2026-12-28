@@ -2,7 +2,7 @@
 // wheels. Lengths are in metres; the front looks towards +z.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toWorld } from './shapes.js?v=a3d909a916';
+import { toWorld } from './shapes.js?v=d78660e356';
 
 // Mostly white, silver and black ones, as in any street.
 const PAINTS = [0xf1f1ee, 0xf1f1ee, 0xb9bdc1, 0x1c1f23, 0xf1f1ee, 0x7d8288, 0x9c1f1d, 0xe6e4de, 0x2a2d31, 0xb9bdc1, 0x23446e, 0xf1f1ee, 0xc9bda6];

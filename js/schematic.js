@@ -1,6 +1,6 @@
 // A clean line drawing of one flat, generated from its traced geometry.
-import { buildLayout } from './model/layout.js?v=a3d909a916';
-import { points, s } from './ui.js?v=a3d909a916';
+import { buildLayout } from './model/layout.js?v=d78660e356';
+import { points, s } from './ui.js?v=d78660e356';
 
 export function schematic(flat) {
   const layout = buildLayout(flat);

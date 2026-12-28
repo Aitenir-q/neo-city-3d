@@ -1,8 +1,8 @@
 // Blades of grass round a visitor on foot. One patch of tufts goes along with the camera, tile by tile, so it never has
 // to be laid anew; a map of the lawns tells every tuft whether it stands on one.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=a3d909a916';
-import { random } from './textures.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { random } from './textures.js?v=d78660e356';
 
 // The patch is so many metres wide, and beyond half of that the painted lawn is enough.
 const PATCH = 26, TUFTS = LITE ? 2600 : 11000, BLADES = 6;

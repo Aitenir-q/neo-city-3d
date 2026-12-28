@@ -1,10 +1,14 @@
 // People in the yard: a dozen figures (figures.js), each used several times in other clothes. They stand, sit and stroll
 // where the visitor passes by, and appear only to a visitor on foot.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=a3d909a916';
-import { createFigure, thing } from './figures.js?v=a3d909a916';
-import { toWorld } from './shapes.js?v=a3d909a916';
-import { PARASOLS } from './yard.js?v=a3d909a916';
+import { LITE } from './assets.js?v=d78660e356';
+import { coarser } from './coarse.js?v=d78660e356';
+import { createFigure, thing } from './figures.js?v=d78660e356';
+import { toWorld } from './shapes.js?v=d78660e356';
+import { PARASOLS } from './yard.js?v=d78660e356';
+
+// From how many metres on a figure is drawn with a tenth of its corners.
+const PLAIN = LITE ? 9 : 16;
 
 const box = (w, h, d, x, y, z, tilt = 0) => new THREE.BoxGeometry(w, h, d).rotateX(tilt).translate(x, y, z);
 const rod = (from, to, r) => {
@@ -182,7 +186,8 @@ function clothed() {
   return material;
 }
 
-// Works in steps, so that it can go on in the background (steps.js).
+// Works in steps, so that it can go on in the background (steps.js). `userData.seen` is from where to where a mesh is
+// drawn, see selection.js.
 export function* createPeople() {
   const group = new THREE.Group(), material = clothed(), dummy = new THREE.Object3D();
   for (const [name, pose] of Object.entries(POSES)) {
@@ -203,8 +208,16 @@ export function* createPeople() {
       geometry.setAttribute(part, new THREE.InstancedBufferAttribute(new Float32Array(colors), 3));
     }
     geometry.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array(mine.map(({ n }) => (n * 0.618 + 0.13) % 1)), 1));
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+    yield;
+    // Pieces of clothing stay apart, and so do the arms, whose uv is 3, from the trunk.
+    const { slot, uv } = geometry.attributes, plain = coarser(geometry, 0.05, (i) => slot.getX(i) + (uv.getX(i) > 1 ? 8 : 0));
+    for (const [part, attribute] of Object.entries(geometry.attributes)) if (attribute.isInstancedBufferAttribute) plain.setAttribute(part, attribute.clone());
+    const afar = new THREE.InstancedMesh(plain, material, mine.length);
+    afar.instanceMatrix.copy(mesh.instanceMatrix);
+    mesh.receiveShadow = afar.receiveShadow = afar.castShadow = true;
+    mesh.userData.seen = { reach: PLAIN };
+    afar.userData.seen = { beyond: PLAIN };
+    group.add(mesh, afar);
   }
   return group;
 }

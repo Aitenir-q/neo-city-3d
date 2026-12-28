@@ -1,9 +1,9 @@
-import b1 from './plans/b1.js?v=a3d909a916';
-import b2 from './plans/b2.js?v=a3d909a916';
-import b3 from './plans/b3.js?v=a3d909a916';
-import b4 from './plans/b4.js?v=a3d909a916';
-import b5 from './plans/b5.js?v=a3d909a916';
-import b7 from './plans/b7.js?v=a3d909a916';
+import b1 from './plans/b1.js?v=d78660e356';
+import b2 from './plans/b2.js?v=d78660e356';
+import b3 from './plans/b3.js?v=d78660e356';
+import b4 from './plans/b4.js?v=d78660e356';
+import b5 from './plans/b5.js?v=d78660e356';
+import b7 from './plans/b7.js?v=d78660e356';
 
 export const ROOM_NAMES = {
   living: 'Гостиная с кухней',
