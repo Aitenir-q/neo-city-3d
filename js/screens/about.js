@@ -1,4 +1,4 @@
-import { h } from '../ui.js?v=d78660e356';
+import { h } from '../ui.js?v=f8f2170ace';
 
 // PDF pages 17, 19 and 20.
 const FIGURES = [

@@ -1,12 +1,13 @@
 // A whole storey cut open: every flat or office with its furniture, set into the footprint of the tower.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { apartment, shaftPolygons, sides } from '../data/project.js?v=d78660e356';
-import { WALL } from '../model/layout.js?v=d78660e356';
-import { part } from './carpentry.js?v=d78660e356';
-import { coarser } from './coarse.js?v=d78660e356';
-import { CUT, createInterior } from './interior.js?v=d78660e356';
-import { lamplit } from './lamps.js?v=d78660e356';
+import { apartment, sides } from '../data/project.js?v=f8f2170ace';
+import { WALL } from '../model/layout.js?v=f8f2170ace';
+import { part } from './carpentry.js?v=f8f2170ace';
+import { coarser } from './coarse.js?v=f8f2170ace';
+import { createCore } from './core.js?v=f8f2170ace';
+import { CUT, createInterior } from './interior.js?v=f8f2170ace';
+import { lamplit } from './lamps.js?v=f8f2170ace';
 
 // Maps plan coordinates of a building onto its tower: child of the building frame.
 export function planFrame(b, elevation) {
@@ -76,6 +77,11 @@ function maskOf(layout, material) {
     strip.position.set(s.axis === 'x' ? mid : s.at, 0, s.axis === 'x' ? s.at : mid);
     group.add(strip);
   }
+  for (const { x0, y0, x1, y1 } of layout.columns) {
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2), material);
+    top.position.set((x0 + x1) / 2, 0, (y0 + y1) / 2);
+    group.add(top);
+  }
   group.position.y = CUT + 0.01;
   // After everything that shows, before the veil.
   for (const mesh of group.children) mesh.renderOrder = 1;
@@ -87,10 +93,7 @@ export function* createFloor(b, kit) {
   const group = planFrame(b, 0);
   const [w, d] = b.span;
   const margin = (b.size[0] - w) / 2;
-  const plate = new THREE.MeshStandardMaterial({ color: 0xb8b1a5, roughness: 0.95 });
-  const core = new THREE.MeshStandardMaterial({ color: 0xdedad1, roughness: 0.8 });
   const glow = new THREE.MeshBasicMaterial({ color: 0xbfe4ff, toneMapped: false });
-  part(group, plate, w + margin * 2, 0.35, d + margin * 2, w / 2, -0.36, d / 2);
   // The rest of the storey lies in the dark when a flat is chosen.
   const veil = new THREE.Mesh(
     new THREE.PlaneGeometry(w + WALL.outer, d + WALL.outer).rotateX(-Math.PI / 2),
@@ -121,18 +124,8 @@ export function* createFloor(b, kit) {
   }
 
   const common = b.layout.common ? [createInterior(apartment(b.id, 'common'), kit, { walk: false, height }).group] : [];
-  group.add(yield* combine([...models, ...common]));
+  group.add(yield* combine([...models, ...common, createCore(b.layout.core, kit, { w, d, margin, over: WALL.outer / 2 })]));
   yield;
-
-  // Lift shafts and stairs of the residential cores are simplified to plain blocks.
-  const shafts = new THREE.Group();
-  const blocks = b.layout.shafts
-    ? shaftPolygons(b).map((p) => [(p[0] + p[2]) / 2, (p[1] + p[5]) / 2, p[2] - p[0], p[5] - p[1]])
-    : w > d
-      ? [[w / 2 - 3.6, d * 0.5, 2.4, 2.4], [w / 2 + 3.6, d * 0.5, 2.4, 2.4], [w / 2, d * 0.78, 5.6, 3.4]]
-      : [[w / 2 - 2, d * 0.38, 2.3, 2.5], [w / 2 + 2, d * 0.38, 2.3, 2.5], [w / 2 - 2, d * 0.49, 2.3, 2.5], [w / 2 + 2, d * 0.49, 2.3, 2.5], [w / 2, d * 0.12, 5, 5.6]];
-  for (const [x, z, sx, sz] of blocks) part(shafts, core, sx, CUT * 0.8, sz, x, 0, z);
-  group.add(shafts);
 
   for (const { outline, mask } of units) {
     outline.visible = mask.visible = false;

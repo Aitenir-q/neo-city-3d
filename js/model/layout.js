@@ -96,15 +96,18 @@ export function buildLayout(apartment) {
   const allX = rooms.flatMap((r) => r.poly.filter((_, i) => i % 2 === 0));
   const allZ = rooms.flatMap((r) => r.poly.filter((_, i) => i % 2 === 1));
   const bounds = { minX: Math.min(...allX), maxX: Math.max(...allX), minZ: Math.min(...allZ), maxZ: Math.max(...allZ) };
-  return { rooms, segments, solid, openings, bounds };
+  return { rooms, segments, solid, openings, columns: apartment.columns, bounds };
 }
 
-const barriersOf = (layout) => [...layout.solid, ...layout.openings.filter((o) => o.kind === 'windows' || o.kind === 'entry')];
+const barriersOf = (layout) => [
+  ...[...layout.solid, ...layout.openings.filter((o) => o.kind === 'windows' || o.kind === 'entry')].map(footprint),
+  ...layout.columns.map(({ x0, y0, x1, y1 }) => [x0, y0, x1, y1]),
+];
 
 const distanceTo = ([x0, z0, x1, z1], x, z) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 
 // Distance from a point to the nearest wall surface.
-export const wallDistance = (layout, x, z) => Math.min(...barriersOf(layout).map((w) => distanceTo(footprint(w), x, z)));
+export const wallDistance = (layout, x, z) => Math.min(...barriersOf(layout).map((area) => distanceTo(area, x, z)));
 
 const BLOCKING = new Set(['bed', 'stand', 'sofa', 'armchair', 'coffee', 'tv', 'table', 'kitchen', 'fridge', 'wardrobe', 'cabinet', 'shelf', 'toilet', 'sink', 'shower', 'desk']);
 
@@ -144,8 +147,7 @@ export function buildGrid(layout, furniture, cell = 0.08) {
     }
   };
 
-  for (const wall of barriersOf(layout)) {
-    const area = footprint(wall);
+  for (const area of barriersOf(layout)) {
     const [x0, z0, x1, z1] = area;
     block(x0 - CLEARANCE, z0 - CLEARANCE, x1 + CLEARANCE, z1 + CLEARANCE, (x, z) => distanceTo(area, x, z) < CLEARANCE);
   }
@@ -343,7 +345,7 @@ export function roomViewpoint(layout, grid, room, furniture) {
     .filter(({ at }) => pointInPolygon(at[0], at[1], room.poly));
   // Cupboards as tall as a person close the view like walls; what shows through a door is not this room.
   const doors = layout.openings.filter((o) => o.kind === 'doors' || o.kind === 'entry');
-  const barriers = [...layout.solid, ...doors, ...furniture.filter((f) => TALL.has(f.kind)).flatMap(({ x0, y0, x1, y1 }) => [
+  const barriers = [...layout.solid, ...doors, ...[...furniture.filter((f) => TALL.has(f.kind)), ...layout.columns].flatMap(({ x0, y0, x1, y1 }) => [
     { axis: 'x', at: y0, from: x0, to: x1 }, { axis: 'x', at: y1, from: x0, to: x1 },
     { axis: 'z', at: x0, from: y0, to: y1 }, { axis: 'z', at: x1, from: y0, to: y1 },
   ])];

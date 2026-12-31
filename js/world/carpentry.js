@@ -1,7 +1,7 @@
 // The pieces that furniture is put together from, and the small things that stand on it.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { random } from './textures.js?v=d78660e356';
+import { random } from './textures.js?v=f8f2170ace';
 
 export function part(group, material, w, h, d, x, y, z, radius = 0) {
   const geometry = radius
@@ -78,8 +78,8 @@ export function sheet(group, geometry, material, x = 0, y = 0, z = 0) {
 
 // A back that bends round the one who sits: a soft wall along an arc from `-half` to `half` (radians, 0 is straight behind),
 // `r` to the middle of its thickness. `rim(t)` is the height of its upper edge, t running from -1 to 1.
-export function bentBack({ r, thick, half, low, rim, deep = r }) {
-  const along = 36, around = 20, position = [], uv = [], index = [];
+export function bentBack({ r, thick, half, low, rim, deep = r, along = 36, around = 20 }) {
+  const position = [], uv = [], index = [];
   for (let i = 0; i <= along; i++) {
     const t = (i / along) * 2 - 1, turn = t * half, top = rim(t), tall = (top - low) / 2, end = Math.sqrt(Math.max(0, 1 - Math.max(0, (Math.abs(t) - 0.94) / 0.06) ** 2));
     for (let k = 0; k <= around; k++) {

@@ -1,7 +1,7 @@
 // The Kyrgyz range as it is seen from the plot, worked out from a map of heights by tools/make_mountains.py. It is painted
 // on the sky, far behind everything, and lit by the sun of the hour like the rest.
 import * as THREE from 'three';
-import { SOUTH, WEST } from './grade.js?v=d78660e356';
+import { SOUTH, WEST } from './grade.js?v=f8f2170ace';
 
 export const range = {
   rangeColour: { value: null }, rangeShape: { value: null },

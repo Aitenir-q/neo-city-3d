@@ -3,11 +3,11 @@
 // the city goes on with made-up quarters up to the horizon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DISTRICT } from '../data/district.js?v=d78660e356';
-import { pointInPolygon } from '../model/layout.js?v=d78660e356';
-import { LITE, surface } from './assets.js?v=d78660e356';
-import { varied } from './land.js?v=d78660e356';
-import { lawn, random, windows } from './textures.js?v=d78660e356';
+import { DISTRICT } from '../data/district.js?v=f8f2170ace';
+import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
+import { LITE, surface } from './assets.js?v=f8f2170ace';
+import { varied } from './land.js?v=f8f2170ace';
+import { lawn, random, windows } from './textures.js?v=f8f2170ace';
 
 const CELL = 2;
 const pairs = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
@@ -90,6 +90,9 @@ function fromPositions(positions) {
 
 // How far the walls of flat-roofed houses stand above the roof.
 const PARAPET = 0.7;
+const STOREY = 3.1;
+// How many windows stand side by side on a wall.
+const baysOf = (length) => Math.max(1, Math.round(length / 3.2));
 
 // Every corner gets the tint of its house; the foot of a wall is darker, for the ground and the trees shade it.
 function tinted(geometry, tint, foot = 1) {
@@ -118,7 +121,7 @@ function building({ p, h, k }) {
     const [ax, az] = points[i], [bx, bz] = points[(i + 1) % points.length];
     const length = Math.hypot(bx - ax, bz - az);
     // A narrow end of a block has no windows cut off by its corner: the pattern is stretched to whole bays.
-    const bays = Math.max(1, Math.round(length / 3.2)) / 4;
+    const bays = baysOf(length) / 4;
     const corners = [[ax, 0, az, run, 0], [bx, 0, bz, run + bays, 0], [bx, top, bz, run + bays, top], [ax, top, az, run, top]];
     for (const [x, y, z, u, v] of [0, 1, 2, 0, 2, 3].map((c) => corners[c])) {
       walls.push(x, y, z);
@@ -160,6 +163,34 @@ function housings({ p, h }) {
     if (pointInPolygon(x, z, p)) parts.push(new THREE.BoxGeometry(5.5, 3, 4).rotateY(-Math.atan2(dz, dx)).translate(x, h + 1.5, z).toNonIndexed());
   }
   return parts;
+}
+
+// A new block of flats: blank piers of dark stone at the corners, balconies behind glass, a cornice and a last storey that
+// stands back. Everything keeps to the bays of the windows.
+function details({ p, h }) {
+  const stone = [], light = [], glass = [], corners = pairs(p);
+  const middle = [0, 1].map((axis) => corners.reduce((sum, q) => sum + q[axis], 0) / corners.length);
+  const crown = corners.map(([x, z]) => [middle[0] + (x - middle[0]) * 0.72, middle[1] + (z - middle[1]) * 0.72]);
+  const walk = (points, each) => points.forEach(([ax, az], i) => {
+    const [bx, bz] = points[(i + 1) % points.length], length = Math.hypot(bx - ax, bz - az), turn = -Math.atan2(bz - az, bx - ax);
+    const nx = (bz - az) / length, nz = (ax - bx) / length, out = (ax - middle[0]) * nx + (az - middle[1]) * nz > 0 ? 1 : -1;
+    each(length, (list, w, tall, deep, along, y, off) => list.push(new THREE.BoxGeometry(w, tall, deep).rotateY(turn)
+      .translate(ax + ((bx - ax) * along) / length + nx * out * off, y, az + ((bz - az) * along) / length + nz * out * off).toNonIndexed()));
+  });
+  walk(corners, (length, put) => {
+    const bays = baysOf(length), bay = length / bays, pairsOfBays = Math.floor((bays - 1) / 3), first = (bays - pairsOfBays * 3 + 1) / 2;
+    for (const along of [bay / 2, length - bay / 2]) put(stone, bay + 0.3, h + PARAPET, 0.5, along, (h + PARAPET) / 2, 0.1);
+    put(light, length + 0.9, 1.5, 0.7, length / 2, h + 0.1, 0.1);
+    for (let k = 0; k < pairsOfBays; k++) {
+      const along = (first + k * 3 + 1) * bay;
+      for (let y = STOREY; y + STOREY < h; y += STOREY) {
+        put(light, bay * 2 - 0.2, 0.24, 1.5, along, y, 0.75);
+        put(glass, bay * 2 - 0.3, 0.95, 0.06, along, y + 0.58, 1.44);
+      }
+    }
+  });
+  walk(crown, (length, put) => put(light, length + 0.9, 1, 0.7, length / 2, h + 2.9, 0.1));
+  return { stone, light, glass, crown: crown.flat() };
 }
 
 // Quarters of the city beyond the map, on a grid like the real one: rows of long blocks, streets of small houses and
@@ -257,14 +288,16 @@ function litWindows() {
       const [bx, bz] = points[(i + 1) % points.length];
       const length = Math.hypot(bx - ax, bz - az);
       const dx = (bx - ax) / length, dz = (bz - az) / length;
-      for (let along = 1; along + 1.3 < length; along += 3.2) {
-        for (let y = 1.2; y + 1.5 < h; y += 3.1) {
-          if (rnd() > 0.12) continue;
+      // The windows of the new blocks are as wide as their bays, and none are left in the corner piers.
+      const bay = length / baysOf(length), [start, step, wide, sill, tall, share, bright] = k === 'tower' ? [bay + 0.3, bay, bay - 0.6, 0.45, 2.3, 0.2, 0.5] : [1, 3.2, 1.3, 1.2, 1.5, 0.12, 1];
+      for (let along = start; along + wide < length - (k === 'tower' ? bay : 0); along += step) {
+        for (let y = sill; y + tall < h; y += STOREY) {
+          if (rnd() > share) continue;
           // Outwards from the wall, by the same winding as in building().
           const x = ax + dx * along - dz * 0.15, z = az + dz * along + dx * 0.15;
-          const left = [x, y, z], right = [x + dx * 1.3, y, z + dz * 1.3];
-          const high = [right[0], y + 1.5, right[2]], top = [x, y + 1.5, z];
-          color.copy(tints[Math.floor(rnd() * tints.length)]).multiplyScalar(0.55 + rnd() * 0.45);
+          const left = [x, y, z], right = [x + dx * wide, y, z + dz * wide];
+          const high = [right[0], y + tall, right[2]], top = [x, y + tall, z];
+          color.copy(tints[Math.floor(rnd() * tints.length)]).multiplyScalar((0.55 + rnd() * 0.45) * bright);
           panes.push([[left, right, high, left, high, top].flat(), color.toArray()]);
         }
       }
@@ -318,7 +351,7 @@ export function createDistrict(assets, drawn) {
   // Yards and sports grounds stay close to the colour of the land, or they stand out as bright squares among the houses.
   // Building land is left as green as the rest: bare earth reads as a hole in the picture.
   const grounds = {
-    school: plain(0x747a5a), waterpark: plain(0x80816c), parking: plain(0x7d7c76), pitch: plain(0x5d7446),
+    school: plain(0x747a5a), waterpark: plain(0x80816c), parking: plain(0x7d7c76), court: plain(0x9a9384), pitch: plain(0x5d7446),
   };
   // The big canal carries meltwater: a greyish green that mirrors the sky.
   const water = plain(0x3f6c70, 0.16);
@@ -333,7 +366,10 @@ export function createDistrict(assets, drawn) {
   for (const material of layers) material.depthWrite = false;
   const Y = 0.03;
 
-  for (const { p, k } of DISTRICT.grounds) if (grounds[k]) add(grounds[k], flatShape(p, Y));
+  for (const { p, k } of DISTRICT.grounds) {
+    if (grounds[k]) add(grounds[k], flatShape(p, Y));
+    if (k === 'court') taken.polygon(p);
+  }
   for (const { p, k } of DISTRICT.greens) add(k === 'wood' ? wood : park, flatShape(p, Y));
   for (const flat of DISTRICT.water) {
     add(water, flatShape(flat, Y));
@@ -363,15 +399,16 @@ export function createDistrict(assets, drawn) {
   add(path, fromPositions(paths));
 
   // Neighbouring buildings.
-  const glazed = [0, 1, 2].map((style) => {
+  const glazed = [0, 1, 2, 3].map((style) => {
     const map = windows(style);
     return new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   });
   const wall = plain(0xffffff, 0.9, { vertexColors: true, side: THREE.DoubleSide }), cover = plain(0xffffff, 0.95, { vertexColors: true });
-  const [panel, brick, modern] = glazed;
+  const [panel, brick, modern, panoramic] = glazed;
   // For every kind of house: the materials of its walls, their tints and the tints of its roof.
   const looks = {
     res: [[panel, panel, brick, modern], [0xffffff, 0xf1e7d6, 0xe6d3ba, 0xf6f6f4, 0xdde3e6, 0xe9d8c6], [0x8d8a84, 0x9b978e]],
+    tower: [[panoramic], [0xf4ead9, 0xe6dccd, 0xeeeae2], [0x8d8a84]],
     house: [[wall], [0xd9cfbc, 0xe2ddd3, 0xc3ad90, 0xb98f72, 0xcfd0cc], [0x8c5140, 0x727a80, 0x7a4336, 0x5d6266, 0x8f6c58]],
     school: [[panel], [0xf0dcae, 0xe8e2d4], [0x7f6153, 0x8d8a84]],
     work: [[modern, wall], [0xc9ced2, 0xd8d5cd, 0xb9bfc4], [0x8b9095, 0x9b978e]],
@@ -388,6 +425,14 @@ export function createDistrict(assets, drawn) {
     const top = new THREE.Color(pick(tops));
     add(cover, tinted(roof, top));
     if (spec.k === 'res' && spec.h > 11) for (const part of housings(spec)) add(cover, tinted(part, tint));
+    if (spec.k === 'tower') {
+      const { stone, light, glass, crown } = details(spec), back = building({ p: crown, h: spec.h + 2.4, k: 'tower' });
+      for (const [list, hue] of [[stone, 0x786a5f], [light, 0xf0ebe2], [glass, 0x8ea0a8]]) {
+        for (const part of list) add(cover, tinted(part, new THREE.Color(hue)));
+      }
+      add(panoramic, tinted(back.wall, tint));
+      add(cover, tinted(back.roof, top));
+    }
     taken.polygon(spec.p);
   }
 
@@ -455,5 +500,6 @@ export function createDistrict(assets, drawn) {
   const near = (flat) => pairs(flat).some(([x, z]) => Math.hypot(x, z) < 260);
   for (const flat of [...DISTRICT.grounds.filter(({ k }) => k === 'construction').map(({ p }) => p), ...DISTRICT.sites].filter(near)) fill(flat, LITE ? 14 : 9, 1.5, 0.68);
   fill([-420, -420, 420, -420, 420, 420, -420, 420], LITE ? 19 : 13, 1.45, 0.66);
-  return { group, night, setEvening, trees: [...planted, ...trees], beyond, occupied: (x, z) => taken.has(x, z) };
+  const towers = DISTRICT.buildings.filter(({ k }) => k === 'tower');
+  return { group, night, setEvening, towers, trees: [...planted, ...trees], beyond, occupied: (x, z) => taken.has(x, z) };
 }

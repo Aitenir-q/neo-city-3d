@@ -1,13 +1,13 @@
 // One apartment in plan coordinates (x = across the plan, z = down the plan, y = up).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { isOffice } from '../data/project.js?v=d78660e356';
-import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=d78660e356';
-import { surface } from './assets.js?v=d78660e356';
-import { part } from './carpentry.js?v=d78660e356';
-import { BARE_WALL, FINISH } from './collections.js?v=d78660e356';
-import { furnish, greenery } from './furniture.js?v=d78660e356';
-import { carpetSquares, wallTiles } from './textures.js?v=d78660e356';
+import { isOffice } from '../data/project.js?v=f8f2170ace';
+import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=f8f2170ace';
+import { surface } from './assets.js?v=f8f2170ace';
+import { part } from './carpentry.js?v=f8f2170ace';
+import { BARE_WALL, FINISH } from './collections.js?v=f8f2170ace';
+import { furnish, greenery } from './furniture.js?v=f8f2170ace';
+import { carpetSquares, wallTiles } from './textures.js?v=f8f2170ace';
 
 export const CUT = 1.35;
 const DOOR = 2.3;
@@ -17,7 +17,7 @@ export const paneSpan = (height) => [SILL, height - 0.18];
 
 const cache = new WeakMap();
 
-function shell(kit) {
+export function shell(kit) {
   if (!cache.has(kit)) {
     const { assets, indoors } = kit;
     const tone = (paint) => (Array.isArray(paint) ? new THREE.Color(...paint) : paint);
@@ -35,6 +35,8 @@ function shell(kit) {
         stone: finish('large_floor_tiles_02', 2.4, { color: tone(kit.style.floor.stone) }),
         bath: finish('large_floor_tiles_02', 1.5, { color: tone(kit.style.floor.bath) }),
         carpet: new THREE.MeshStandardMaterial({ ...indoors, map: carpetSquares(kit.style.floor.carpet), roughness: 1 }),
+        // The corridors that everyone shares keep out of the way of the flats.
+        common: finish('large_floor_tiles_02', 2.4, { color: tone([0.95, 0.92, 0.87]) }),
       },
     });
   }
@@ -45,7 +47,7 @@ function shell(kit) {
 
 const FLOOR_OF = {
   living: 'wood', bedroom: 'wood', wardrobe: 'wood', hall: 'stone', kitchen: 'stone', storage: 'stone', balcony: 'stone', bath: 'bath',
-  office: 'carpet', stair: 'stone', lift: 'stone',
+  office: 'carpet',
 };
 
 // A horizontal polygon facing up, or down for ceilings.
@@ -89,7 +91,7 @@ function drape(width, height, waves = 6, steps = 14) {
 
 // Furniture and walls are made of hundreds of small boxes; drawing them one by one is too slow.
 // Meshes that share a material are fused, except the catalogue models, which already share geometry.
-function fuse(root) {
+export function fuse(root) {
   root.updateMatrixWorld(true);
   const inverse = root.matrixWorld.clone().invert();
   const batches = new Map();
@@ -125,6 +127,8 @@ function fuse(root) {
     root.add(merged);
   }
 }
+
+const within = ({ x0, y0, x1, y1 }, x, z) => x > x0 && x < x1 && z > y0 && z < y1;
 
 // With `baked` the surfaces are left apart for baked.js, and without the painted shadows that it makes needless.
 export function createInterior(apartment, kit, { walk, height, baked = false }) {
@@ -164,6 +168,17 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
         if (![0.1, 0.35, 0.65, 0.9].some((k) => roomBeside(wall, wall.from + (wall.to - wall.from) * k, side))) continue;
         onWall(wall, m.front, from - (wall.capStart ? 0.01 : 0), to + (wall.capEnd ? 0.01 : 0), 0, 0.08, 0.01, side * (t / 2 + 0.005));
       }
+    }
+  }
+
+  for (const column of layout.columns) {
+    const { x0, y0, x1, y1 } = column, x = (x0 + x1) / 2, z = (y0 + y1) / 2, w = x1 - x0, d = y1 - y0;
+    part(group, s.plaster, w, wallH, d, x, 0, z);
+    if (!walk) part(group, s.cap, w + 0.006, 0.016, d + 0.006, x, wallH, z);
+    for (const [ax, az] of walk ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : []) {
+      const near = [x + ax * (w / 2 + 0.1), z + az * (d / 2 + 0.1)];
+      if (!layout.rooms.some((r) => pointInPolygon(...near, r.poly)) || layout.columns.some((c) => within(c, ...near))) continue;
+      part(group, m.front, ax ? 0.01 : w + 0.02, 0.08, az ? 0.01 : d + 0.02, x + ax * (w / 2 + 0.005), 0, z + az * (d / 2 + 0.005));
     }
   }
 
@@ -257,19 +272,25 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
     }
   }
 
-  // How far from the middle of a piece the face of the solid wall right at one side of it stands, null when there is none.
+  // How far from the middle of a piece the face of the solid wall right at one side of it stands, null when there is none,
+  // and how far that wall goes on at least to both sides.
   const wallAt = (item, side) => {
     const sideways = side === 'e' || side === 'w';
     const edge = { n: item.y0, s: item.y1, w: item.x0, e: item.x1 }[side];
     const centre = sideways ? (item.y0 + item.y1) / 2 : (item.x0 + item.x1) / 2, middle = sideways ? (item.x0 + item.x1) / 2 : (item.y0 + item.y1) / 2;
+    const [low, high, near, far] = sideways ? ['y0', 'y1', 'x0', 'x1'] : ['x0', 'x1', 'y0', 'y1'];
+    // A piece with its back to a column has the face of that behind it.
+    const column = layout.columns.find((c) => c[low] < centre && c[high] > centre && Math.min(Math.abs(c[near] - edge), Math.abs(c[far] - edge)) < 0.1);
+    if (column) return [Math.min(Math.abs(column[near] - middle), Math.abs(column[far] - middle)), Math.min(centre - column[low], column[high] - centre)];
     const wall = layout.solid.find((w) => w.axis === (sideways ? 'z' : 'x') && Math.abs(w.at - edge) < 0.3 && w.from < centre && w.to > centre);
-    return wall ? Math.abs(wall.at - middle) - thicknessOf(wall) / 2 : null;
+    return wall ? [Math.abs(wall.at - middle) - thicknessOf(wall) / 2, Math.min(centre - wall.from, wall.to - centre)] : [null, 0];
   };
   // Back, left and right of a piece by the way it faces.
   const SIDES = { s: 'nwe', n: 'sew', e: 'wsn', w: 'ens' };
   const wallsOf = (item) => {
-    const [back, left, right] = item.face ? [...SIDES[item.face]].map((side) => wallAt(item, side)) : [null, null, null];
-    return { back, left, right };
+    if (!item.face) return { back: null, left: null, right: null, reach: 0 };
+    const [[back, reach], [left], [right]] = [...SIDES[item.face]].map((side) => wallAt(item, side));
+    return { back, left, right, reach };
   };
   for (const item of apartment.furniture) {
     group.add(furnish(item, kit, { walk, walls: wallsOf(item), height, mirrored: apartment.mirrored, set: apartment.set, office: isOffice(apartment.building) }));
@@ -279,7 +300,7 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
   const LOW = ['rug', 'table', 'coffee', 'armchair'], REACH = 0.7, STEP = 0.05;
   function bareStretches(wall, side, room) {
     const middle = wall.at + side * (thicknessOf(wall) / 2 + REACH / 2), found = [];
-    const beside = apartment.furniture.filter((f) => !LOW.includes(f.kind)).map((f) => (wall.axis === 'x' ? [f.x0, f.x1, f.y0, f.y1] : [f.y0, f.y1, f.x0, f.x1]))
+    const beside = [...apartment.furniture.filter((f) => !LOW.includes(f.kind)), ...layout.columns].map((f) => (wall.axis === 'x' ? [f.x0, f.x1, f.y0, f.y1] : [f.y0, f.y1, f.x0, f.x1]))
       .filter(([, , near, far]) => near < middle + REACH / 2 && far > middle - REACH / 2);
     let from = null;
     for (let at = wall.from + 0.12; ; at += STEP) {
@@ -300,6 +321,7 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
     const back = { n: item.y1, s: item.y0, e: item.x0, w: item.x1 }[item.face];
     const centre = sideways ? (item.y0 + item.y1) / 2 : (item.x0 + item.x1) / 2;
     const wall = layout.solid.find((w) => w.axis === (sideways ? 'z' : 'x') && Math.abs(w.at - back) < 0.3 && w.from < centre && w.to > centre);
+    if (!wall) return;
     const out = Math.sign((sideways ? (item.x0 + item.x1) / 2 : (item.y0 + item.y1) / 2) - wall.at);
     // A wall line can run on past the room; only the stretch inside this room is painted.
     const room = layout.rooms.find((r) => pointInPolygon((item.x0 + item.x1) / 2, (item.y0 + item.y1) / 2, r.poly));
@@ -358,7 +380,7 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
       [Math.min(...xs) + 0.45, Math.max(...zs) - 0.45], [Math.max(...xs) - 0.45, Math.min(...zs) + 0.45],
     ];
     const spot = candidates.find(([x, z]) => pointInPolygon(x, z, room.poly)
-      && !apartment.furniture.some((f) => f.kind !== 'rug' && x > f.x0 - 0.35 && x < f.x1 + 0.35 && z > f.y0 - 0.35 && z < f.y1 + 0.35)
+      && ![...apartment.furniture, ...layout.columns].some((f) => f.kind !== 'rug' && x > f.x0 - 0.35 && x < f.x1 + 0.35 && z > f.y0 - 0.35 && z < f.y1 + 0.35)
       && !layout.openings.some((o) => o.kind !== 'windows' && Math.hypot(x - middleOf(o)[0], z - middleOf(o)[1]) < 0.95));
     if (spot) greenery(kit, group, spot[0], spot[1], 41 + i);
   });
@@ -373,7 +395,7 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
       spot.position.set(wall.axis === 'x' ? middle : face, 0, wall.axis === 'x' ? face : middle);
       spot.rotation.y = wall.axis === 'x' ? (side > 0 ? 0 : Math.PI) : (side * Math.PI) / 2;
       BARE_WALL[room.kind](kit, spot, {
-        set: apartment.set, width: length, tone: i + k * 2, cabinet: apartment.furniture.some((f) => f.kind === 'cabinet'),
+        set: apartment.set, width: length, tone: i + k * 2, longest: k === 0, cabinet: apartment.furniture.some((f) => f.kind === 'cabinet'),
       });
       group.add(spot);
     }
@@ -388,14 +410,14 @@ export function createInterior(apartment, kit, { walk, height, baked = false }) 
 }
 
 // Where the spotlights of a room sit: in even rows, kept off the walls.
-function spotsOf({ poly }) {
+function spotsOf({ poly }, columns) {
   const rows = [0, 1].map((axis) => {
     const along = poly.filter((_, i) => i % 2 === axis), low = Math.min(...along), length = Math.max(...along) - low;
     const count = Math.max(1, Math.round(length / 1.8));
     return Array.from({ length: count }, (_, i) => low + (length * (i + 0.5)) / count);
   });
   return rows[0].flatMap((x) => rows[1].map((z) => [x, z]))
-    .filter(([x, z]) => [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([dx, dz]) => pointInPolygon(x + dx, z + dz, poly)));
+    .filter(([x, z]) => [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([dx, dz]) => pointInPolygon(x + dx, z + dz, poly) && !columns.some((c) => within(c, x + dx, z + dz))));
 }
 
 // Ceiling and lamps, used only while walking inside. Worked-out light (`baked`) has as many spotlights as a room asks
@@ -417,7 +439,7 @@ export function createCeiling(layout, kit, height, baked = false) {
     const z = (Math.min(...zs) + Math.max(...zs)) / 2;
     if (!pointInPolygon(x, z, room.poly)) x = Math.max(...xs) - 0.7;
     const pair = room.kind === 'living' || room.kind === 'office' ? [-0.9, 0.9] : [0];
-    for (const [sx, sz] of baked ? spotsOf(room) : pair.map((dx) => [x + dx, z])) {
+    for (const [sx, sz] of baked ? spotsOf(room, layout.columns) : pair.map((dx) => [x + dx, z])) {
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 24), kit.materials.lamp);
       disc.position.set(sx, height - 0.012, sz);
       group.add(disc);

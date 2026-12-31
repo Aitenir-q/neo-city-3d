@@ -1,8 +1,8 @@
 // Labels pinned to points of the 3D world.
-import { isOffice, unitsPerFloor } from './data/project.js?v=d78660e356';
-import { icon } from './icons.js?v=d78660e356';
-import { STATUS, countStatuses, statusOf, unitId, unitsOf } from './status.js?v=d78660e356';
-import { area, countText, h, unitName } from './ui.js?v=d78660e356';
+import { isOffice, unitsPerFloor } from './data/project.js?v=f8f2170ace';
+import { icon } from './icons.js?v=f8f2170ace';
+import { countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=f8f2170ace';
+import { area, countText, h, unitName } from './ui.js?v=f8f2170ace';
 
 const pin = (kind, onclick, ...children) => h('div', { class: `marker ${kind}` }, h('button', { onclick }, ...children));
 
@@ -24,7 +24,7 @@ export function markerFactory(go) {
         h('span', { class: 'tag' },
           isOffice(b) ? null : h('b', null, unitName(b, unit.id)),
           h('span', null, `${area(unit.apartment.area)} м²`),
-          status === 'free' ? null : h('span', { class: 'state' }, STATUS[status])));
+          status === 'free' ? null : h('span', { class: 'state' }, statusName(id))));
     },
     room: (room, onclick) => pin('m-room', onclick,
       h('span', { class: 'name' }, room.name),

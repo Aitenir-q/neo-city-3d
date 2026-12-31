@@ -26,7 +26,7 @@ const SLOTS = { diff: 'map', nor: 'normalMap', rough: 'roughnessMap' };
 const OUTDOORS = { asphalt_02: ALL, wood_floor: ALL };
 const INDOORS = { white_plaster_02: ['nor'], large_floor_tiles_02: ALL };
 const MODELS = [
-  'sofa_02', 'mid_century_lounge_chair', 'modern_arm_chair_01', 'dining_chair_02', 'modern_coffee_table_01',
+  'sofa_02', 'modern_arm_chair_01', 'dining_chair_02', 'modern_coffee_table_01',
   'modern_wooden_cabinet', 'round_wooden_table_02', 'potted_plant_01', 'potted_plant_02', 'potted_plant_04', 'ceramic_vase_01',
 ];
 

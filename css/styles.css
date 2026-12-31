@@ -110,6 +110,15 @@ body[data-mode='3d'] #world::after, body[data-mode='b'] #world::after {
 .m-step { --drop: 0px; }
 .m-step .dot { width: 56px; height: 56px; }
 .m-step .tag { margin-left: -10px; padding: 7px 18px 7px 20px; font-size: 18px; font-weight: 700; }
+/* What lies out of sight waits at the edge of the screen and points the way */
+.m-step.to-left button { left: 24px; }
+.m-step.to-right button { left: auto; right: 24px; flex-direction: row-reverse; }
+.m-step.to-right .tag { margin: 0 -10px 0 0; padding: 7px 20px 7px 18px; }
+.m-step:is(.to-left, .to-right) button::before { display: none; }
+.m-step:is(.to-left, .to-right) .dot::before { content: ''; position: absolute; z-index: -1; top: 11px; width: 34px; height: 34px; background: var(--accent); transform: rotate(45deg); }
+@media (orientation: portrait) { .m-step.to-right button { top: 40px; } }
+.m-step.to-left .dot::before { left: -4px; }
+.m-step.to-right .dot::before { right: -4px; }
 
 /* Top */
 .top { position: fixed; left: 20px; top: 20px; display: flex; align-items: stretch; gap: 8px; pointer-events: none; }
@@ -121,8 +130,8 @@ body[data-mode='3d'] #world::after, body[data-mode='b'] #world::after {
 .disclaimer { position: fixed; right: 20px; top: 20px; max-width: 260px; padding: 5px 10px; background: rgba(22, 40, 60, 0.6); color: #dfe7ec; font-size: 12px; text-align: right; pointer-events: none; }
 #hint { position: fixed; left: 50%; top: calc(var(--touch) + 40px); width: max-content; max-width: 92vw; transform: translateX(-50%); padding: 9px 22px; background: var(--dark); color: var(--white); text-align: center; opacity: 0; pointer-events: none; }
 /* Anywhere else it would cover the names of the rooms */
-@media (orientation: landscape) { body[data-mode='a'] #hint { top: 20px; } }
-@media (orientation: portrait) { body[data-mode='a'] #hint { top: auto; bottom: calc(var(--bar) + 30px); } }
+@media (orientation: landscape) { body:is([data-mode='f'], [data-mode='a']) #hint { top: 20px; } }
+@media (orientation: portrait) { body:is([data-mode='f'], [data-mode='a']) #hint { top: auto; bottom: calc(var(--bar) + 30px); } }
 #hint.show { animation: fade 4s ease forwards; }
 @keyframes fade { 10%, 70% { opacity: 0.95; } 100% { opacity: 0; } }
 
@@ -205,6 +214,7 @@ body[data-mode='w'] .map-credit { display: none; }
 .schematic .room.bath { fill: #d8e7ee; }
 .schematic .room.balcony { fill: #dfeccd; }
 .schematic .wall { stroke: var(--ink); stroke-linecap: square; }
+.schematic .column { fill: var(--ink); }
 .schematic .window { stroke: #62b6e8; }
 .primary { min-height: 48px; padding: 0 24px; background: var(--accent); font-weight: 700; text-transform: uppercase; }
 .gallery-group { padding: 24px 32px 0; }
@@ -275,6 +285,17 @@ dialog[open] { animation: page-in 0.25s ease both; }
 #bar > * { animation: bar-in 0.35s ease both; }
 @keyframes bar-in { from { opacity: 0; transform: translateY(10px); } }
 body[data-mode='w'] .disclaimer { display: none; }
+
+/* A small laptop or a tablet on its side: the flat card stays in one row, so its parts stand closer together.
+   :where leaves the size of the figures to the rule for short windows below. */
+@media (min-width: 1001px) and (max-width: 1280px) and (orientation: landscape) {
+  .card-bar .fact { padding-left: 9px; padding-right: 9px; }
+  :where(.card-bar) .fact strong { font-size: 24px; }
+  .card-bar .swatches { gap: 7px; }
+  .card-bar .actions button { gap: 8px; padding: 0 12px; }
+  .card-bar .heart { flex: none; width: 48px; }
+  .card-bar .mode { min-width: 92px; padding: 0 8px; }
+}
 
 /* Short windows: a lower bar, so the building stays in sight */
 @media (max-height: 600px) {
@@ -390,7 +411,7 @@ body[data-mode='w'] .site-link { display: none; }
   #back, #title { font-size: 16px; }
   .top { top: 8px; left: 10px; }
   #back { min-height: 40px; }
-  body[data-mode='a'] #hint { left: auto; right: 10px; top: 8px; transform: none; }
+  body:is([data-mode='f'], [data-mode='a']) #hint { left: auto; right: 10px; top: 8px; transform: none; }
   .m-room .size { display: none; }
   .tabs button, .grid button, .hours, .tools button { min-height: 38px; }
   .tabs button { padding: 0 13px; }

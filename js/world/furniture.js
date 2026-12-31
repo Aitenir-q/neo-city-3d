@@ -1,9 +1,9 @@
 // Furniture in a local frame: the front faces +z, the back (headboard, wall side) faces -z.
 import * as THREE from 'three';
-import { surface } from './assets.js?v=d78660e356';
-import { books, bouquet, model, part, pillow, round, tube } from './carpentry.js?v=d78660e356';
-import { COLLECTIONS, FINISH, mirror, pictures } from './collections.js?v=d78660e356';
-import { carpet, fabric, grain, loops, painting, random, screen, softEdge, softPatch, spines } from './textures.js?v=d78660e356';
+import { surface } from './assets.js?v=f8f2170ace';
+import { books, bouquet, model, part, pillow, round, tube } from './carpentry.js?v=f8f2170ace';
+import { COLLECTIONS, FINISH, mirror, pictures, taskChair } from './collections.js?v=f8f2170ace';
+import { board, carpet, fabric, film, grain, loops, painting, random, softEdge, softPatch, spines, workspace } from './textures.js?v=f8f2170ace';
 
 // Each style gets its own copies of the catalogue models' materials: upholstery is recoloured by
 // swapping the photographic texture for a plain colour, wood is tinted, and the geometry stays shared.
@@ -43,6 +43,7 @@ export function createKit(assets, environment, style) {
     color: 0x24170c, alphaMap: map, transparent: true, opacity, depthWrite: false,
   });
   const flat = (color) => standard({ color, roughness: 0.75 });
+  const display = (picture) => standard({ color: 0x000000, emissive: 0xffffff, emissiveMap: picture, emissiveIntensity: 0.75, roughness: 0.15 });
   return {
     assets,
     style,
@@ -92,10 +93,13 @@ export function createKit(assets, environment, style) {
       bulb: standard({ name: 'bulb', color: 0xfff0d2, emissive: 0xffd89a, emissiveIntensity: 2.4 }),
       globe: standard({ name: 'globe', color: 0xfff6e6, emissive: 0xffd89a, emissiveIntensity: 1.1 }),
       shade: standard({ name: 'shade', color: 0xf4e8d4, emissive: 0xffd89a, emissiveIntensity: 0.7, side: THREE.DoubleSide }),
-      screen: standard({ color: 0x000000, emissive: 0xffffff, emissiveMap: screen(), emissiveIntensity: 0.75, roughness: 0.15 }),
       frame: standard({ color: 0x1d1b19, roughness: 0.4 }),
     },
     art: Array.from({ length: 8 }, (_, i) => standard({ map: painting(i, style.accents), roughness: 0.8 })),
+    // What is on in a living room, and what an office has on its screens and its whiteboard.
+    films: Array.from({ length: 4 }, (_, i) => display(film(i))),
+    work: Array.from({ length: 3 }, (_, i) => display(workspace(i))),
+    board: standard({ map: board(), roughness: 0.25 }),
   };
 }
 
@@ -141,9 +145,33 @@ function throwOver(w, from, to, { drop, foot = false, seed = 0 }) {
   return geometry;
 }
 
+// What hangs on the wall over a desk: a shelf, felt that swallows the noise, or a board for notes.
+const OVER_DESK = [
+  ({ g, m, kit, wide, wall, tone }) => {
+    for (const y of [1.45, 1.82]) part(g, m.oak, wide * 0.86, 0.028, 0.23, 0, y, wall + 0.122);
+    for (const [y, x, share] of [[1.478, -0.18, 0.34], [1.848, 0.14, 0.42]]) books(g, kit, wide * share, wide * x, y, wall + 0.11, tone + Math.round(y));
+    model(kit, g, 'potted_plant_04', { x: wide * 0.28, y: 1.478, z: wall + 0.12 });
+    for (const [i, x] of [-0.34, -0.27].entries()) part(g, i ? m.front : m.graphite, 0.075, 0.27, 0.19, wide * x, 1.848, wall + 0.11);
+  },
+  ({ g, kit, wide, wall, tone }) => {
+    const count = 3, step = wide / count;
+    for (let i = 0; i < count; i++) part(g, kit.covers[(tone + i) % kit.covers.length], step - 0.012, 0.9, 0.04, (i - 1) * step, 1.36, wall + 0.021, 0.012);
+  },
+  ({ g, m, kit, wide, wall, tone }) => {
+    const span = wide * 0.8, tall = 0.66, low = 1.4, rnd = random(tone);
+    part(g, m.black, span + 0.03, tall + 0.03, 0.014, 0, low - 0.015, wall + 0.008);
+    part(g, m.headboard, span, tall, 0.012, 0, low, wall + 0.016);
+    for (let i = 0; i < 9; i++) {
+      const x = ((i % 5) - 2 + (i > 4 ? 0.5 : 0)) * span * 0.18, big = rnd() > 0.45;
+      const sheet = part(g, big ? m.ceramic : kit.covers[i % kit.covers.length], big ? 0.12 : 0.076, big ? 0.17 : 0.076, 0.002, x, low + (i > 4 ? 0.07 : 0.38) + rnd() * 0.05, wall + 0.0235);
+      sheet.rotation.z = (rnd() - 0.5) * 0.12;
+    }
+  },
+];
+
 const BUILDERS = {
   // An office workstation: the desk stands at the back of the footprint, its chair in front.
-  desk({ g, m, w, d, kit, set }) {
+  desk({ g, m, w, d, kit, set, walk, wall, walls, tone }) {
     const top = Math.min(0.7, d * 0.6), middle = -d / 2 + top / 2;
     const wide = w - 0.08;
     part(g, m[FINISH[set].desk], wide, 0.035, top, 0, 0.73, middle, 0.008);
@@ -151,18 +179,18 @@ const BUILDERS = {
     part(g, m.black, 0.18, 0.012, 0.14, 0, 0.765, middle - top * 0.22);
     part(g, m.black, 0.035, 0.16, 0.025, 0, 0.765, middle - top * 0.28);
     part(g, m.black, 0.58, 0.34, 0.025, 0, 0.9, middle - top * 0.26, 0.006);
-    part(g, m.screen, 0.55, 0.31, 0.004, 0, 0.915, middle - top * 0.26 + 0.016);
+    part(g, kit.work[tone % kit.work.length], 0.55, 0.31, 0.004, 0, 0.915, middle - top * 0.26 + 0.016);
     part(g, m.graphite, 0.4, 0.016, 0.14, 0, 0.765, middle + top * 0.15, 0.004);
+    part(g, m.graphite, 0.06, 0.024, 0.1, 0.29, 0.765, middle + top * 0.16);
+    part(g, kit.covers[tone % kit.covers.length], 0.16, 0.014, 0.22, -wide * 0.36, 0.765, middle + top * 0.12);
+    // Drawers on castors.
+    const side = tone % 2 ? 1 : -1, chest = side * (wide / 2 - 0.3);
+    part(g, m.front, 0.4, 0.5, top - 0.16, chest, 0.06, middle - 0.02, 0.006);
+    for (const y of [0.085, 0.24, 0.395]) part(g, m.black, 0.16, 0.012, 0.012, chest, y + 0.115, middle - 0.02 + (top - 0.16) / 2 + 0.004);
     round(g, m.ceramic, 0.04, 0.035, 0.09, wide * 0.36, 0.765, middle);
-    model(kit, g, 'modern_arm_chair_01', { z: middle + top / 2 + 0.2, turn: Math.PI, width: 0.56, depth: 0.6, height: 0.9 });
-  },
-  stairs({ g, m, w, d }) {
-    const along = d >= w, run = along ? d : w, steps = 11;
-    for (let i = 0; i < steps; i++) {
-      const at = -run / 2 + (run / steps) * (i + 0.5), rise = 0.11 * (i + 1);
-      if (along) part(g, m.front, w, rise, run / steps - 0.015, 0, 0, at);
-      else part(g, m.front, run / steps - 0.015, rise, d, at, 0, 0);
-    }
+    taskChair(kit, g, { x: -side * 0.08, z: middle + top / 2 + 0.2, turn: Math.PI + ((tone % 5) - 2) * 0.2, set });
+    const free = Math.min(wide, walls.reach * 2 - 0.1);
+    if (walk && wall !== null && free > 0.7) OVER_DESK[(set + (tone % 2)) % OVER_DESK.length]({ g, m, kit, wide: free, wall, tone });
   },
   rug({ g, m, w, d, set }) {
     if (set === 1) round(g, m.rings, Math.min(w, d) * 0.53, Math.min(w, d) * 0.53, 0.016, 0, 0.002, 0);
@@ -210,7 +238,7 @@ const BUILDERS = {
   coffee: COLLECTIONS.coffee,
   table: COLLECTIONS.table,
   tv(piece) {
-    const { g, m, w, d, wall, kit } = piece, wide = Math.min(w * 0.8, 1.45), walled = wall !== null;
+    const { g, m, w, d, wall, kit, tone } = piece, wide = Math.min(w * 0.8, 1.45), walled = wall !== null;
     COLLECTIONS.console({ ...piece, walled });
     // In front of the panels, see interior.js.
     const back = walled ? wall + 0.075 : -d / 2 + 0.03;
@@ -221,7 +249,7 @@ const BUILDERS = {
       part(g, m.black, 0.06, 0.12, 0.025, 0, 0.465, back);
     }
     part(g, m.black, wide, wide * 0.57, 0.04, 0, low, back, 0.008);
-    part(g, m.screen, wide - 0.03, wide * 0.57 - 0.03, 0.008, 0, low + 0.015, back + 0.022);
+    part(g, kit.films[tone % kit.films.length], wide - 0.03, wide * 0.57 - 0.03, 0.008, 0, low + 0.015, back + 0.022);
     model(kit, g, 'potted_plant_04', { x: w * 0.42, y: 0.47, scale: 1.1 });
   },
   kitchen({ g, m, w, d, walk, wall, hand, kit, set }) {
@@ -344,7 +372,7 @@ const BUILDERS = {
 const TURN = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };
 
 // `walls` tells how far from the middle of the piece the faces of the walls at its back and to its left and right stand;
-// null where there is no wall. `height` is that of the ceiling, `set` the collection (collections.js).
+// null where there is no wall; `reach` is how far the one at the back goes on to both sides. `height` is that of the ceiling, `set` the collection (collections.js).
 export function furnish(item, kit, { walk, walls, height, mirrored, set, office }) {
   const g = new THREE.Group();
   const face = item.face ?? 's';

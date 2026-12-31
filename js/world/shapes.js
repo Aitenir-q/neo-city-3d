@@ -1,7 +1,7 @@
 // Flat and extruded shapes for the ground, drawn from outlines on the master plan. Outlines are flat lists of plan
 // pixels, [u, v, u, v, ...]; lines are lists of points.
 import * as THREE from 'three';
-import { MASTERPLAN } from '../data/project.js?v=d78660e356';
+import { MASTERPLAN } from '../data/project.js?v=f8f2170ace';
 
 const { pxPerMetre, centre } = MASTERPLAN;
 export const toWorld = (u, v) => [(u - centre[0]) / pxPerMetre, (v - centre[1]) / pxPerMetre];
@@ -88,8 +88,7 @@ export function ribbon(points, width, material, y, rise = 0) {
 }
 
 // The box round an outline, along its longest side; near enough for the soft light, which has no sharp edges.
-export function blockOf(flat, h) {
-  const points = pairs(flat);
+export function blockOf(points, h) {
   const sides = points.map(([x, z], i) => [points[(i + 1) % points.length][0] - x, points[(i + 1) % points.length][1] - z]);
   const [dx, dz] = sides.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a));
   const turn = -Math.atan2(dz, dx), cos = Math.cos(turn), sin = Math.sin(turn);

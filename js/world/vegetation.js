@@ -2,10 +2,10 @@
 // round its lobes; near ones hang on real branches, and those of the woods are pictures of such trees (impostors.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LITE } from './assets.js?v=d78660e356';
-import { createImpostors } from './impostors.js?v=d78660e356';
-import { alongGround } from './selection.js?v=d78660e356';
-import { leaves, random } from './textures.js?v=d78660e356';
+import { LITE } from './assets.js?v=f8f2170ace';
+import { createImpostors } from './impostors.js?v=f8f2170ace';
+import { alongGround } from './selection.js?v=f8f2170ace';
+import { leaves, random } from './textures.js?v=f8f2170ace';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const SEEDS = [3, 14];

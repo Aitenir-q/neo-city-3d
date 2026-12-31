@@ -1,9 +1,11 @@
-import { rect as r } from '../geom.js?v=d78660e356';
+import { rect as r } from '../geom.js?v=f8f2170ace';
+import { HOUSE_5 } from './cores.js?v=f8f2170ace';
 
 // Traced from PDF page 60. Pixel coordinates of the tracing crop; ppm and origin (axis 1 / axis L) convert them to metres.
 export default {
   ppm: 54,
   origin: [35.3, 41.8],
+  core: HOUSE_5,
   types: [
     {
       id: 'A', area: 68.66,

@@ -1,6 +1,6 @@
 // A clean line drawing of one flat, generated from its traced geometry.
-import { buildLayout } from './model/layout.js?v=d78660e356';
-import { points, s } from './ui.js?v=d78660e356';
+import { buildLayout } from './model/layout.js?v=f8f2170ace';
+import { points, s } from './ui.js?v=f8f2170ace';
 
 export function schematic(flat) {
   const layout = buildLayout(flat);
@@ -13,6 +13,7 @@ export function schematic(flat) {
   });
   return s('svg', { class: 'schematic', viewBox: `${minX - pad} ${minZ - pad} ${maxX - minX + pad * 2} ${maxZ - minZ + pad * 2}` },
     layout.rooms.map((r) => s('polygon', { class: `room ${r.kind}`, points: points(r.poly) })),
+    layout.columns.map((c) => s('rect', { class: 'column', x: c.x0, y: c.y0, width: c.x1 - c.x0, height: c.y1 - c.y0 })),
     layout.solid.map((w) => line(w, 'wall', w.shared ? 0.12 : 0.22)),
     layout.openings.filter((o) => o.kind === 'windows' || o.kind === 'glass').map((o) => line(o, 'window', 0.1)));
 }

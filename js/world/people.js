@@ -1,11 +1,11 @@
 // People in the yard: a dozen figures (figures.js), each used several times in other clothes. They stand, sit and stroll
 // where the visitor passes by, and appear only to a visitor on foot.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=d78660e356';
-import { coarser } from './coarse.js?v=d78660e356';
-import { createFigure, thing } from './figures.js?v=d78660e356';
-import { toWorld } from './shapes.js?v=d78660e356';
-import { PARASOLS } from './yard.js?v=d78660e356';
+import { LITE } from './assets.js?v=f8f2170ace';
+import { coarser } from './coarse.js?v=f8f2170ace';
+import { createFigure, thing } from './figures.js?v=f8f2170ace';
+import { toWorld } from './shapes.js?v=f8f2170ace';
+import { PARASOLS } from './yard.js?v=f8f2170ace';
 
 // From how many metres on a figure is drawn with a tenth of its corners.
 const PLAIN = LITE ? 9 : 16;
@@ -21,7 +21,7 @@ const stroller = [
   ...thing('shoes', rod([-0.2, 1.0, 0.36], [0.2, 1.0, 0.36], 0.016), ...[-0.2, 0.2].flatMap((x) => [rod([x, 1.0, 0.36], [x, 0.2, 1.12], 0.013), rod([x, 0.62, 0.72], [x, 0.16, 0.66], 0.013), wheel(0.14, x, 0.155, 0.62), wheel(0.12, x, 0.135, 1.16)])),
 ];
 const phone = thing('shoes', box(0.072, 0.145, 0.009, -0.075, 1.225, 0.36, -0.7));
-const bag = thing('shoes', box(0.1, 0.24, 0.3, -0.255, 0.93, 0.0), rod([-0.25, 1.05, 0.1], [-0.17, 1.47, 0.02], 0.009), rod([-0.25, 1.05, -0.1], [-0.17, 1.47, -0.04], 0.009));
+const bag = thing('shoes', box(0.08, 0.2, 0.26, -0.25, 0.95, 0.0), rod([-0.25, 1.05, 0.1], [-0.17, 1.47, 0.02], 0.009), rod([-0.25, 1.05, -0.1], [-0.17, 1.47, -0.04], 0.009));
 const cup = [...thing('skin', new THREE.CylinderGeometry(0.036, 0.03, 0.085, 12).translate(-0.1, 0.8, 0.42))];
 
 const HANGING = [[[0.215, 1.135, -0.035], [0.22, 0.89, 0.035]], [[-0.215, 1.135, -0.035], [-0.22, 0.89, 0.035]]];
@@ -85,29 +85,37 @@ const SHOES = [0x2a2320, 0xe8e6e1, 0x4b3527, 0x1d1e21];
 // Two faces side by side, a man's and a woman's, on white: they are laid over the tone of the skin.
 function faces() {
   const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: 512, height: 256 });
+  Object.assign(canvas, { width: 1024, height: 512 });
   const g = canvas.getContext('2d');
+  g.scale(2, 2);
   g.fillStyle = '#fff';
   g.fillRect(0, 0, 512, 256);
   for (const woman of [false, true]) {
     // Metres from the middle of the skull to dots.
     const X = (x) => (woman ? 384 : 128) + x * 1280, Y = (y) => 256 - ((y + 0.13) / 0.25) * 256;
-    const blur = (px, draw) => { g.filter = `blur(${px}px)`; draw(); g.filter = 'none'; };
+    const blur = (px, draw) => { g.filter = `blur(${px * 2}px)`; draw(); g.filter = 'none'; };
     const spot = (x, y, rx, ry, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(X(x), Y(y), rx * 1280, ry * 1024, 0, 0, 7); g.fill(); };
+    // The shade of the hair on the forehead and the temples.
+    blur(8, () => {
+      for (const [x, y, rx, ry] of [[0, 0.112, 0.09, 0.03], [-0.07, 0.045, 0.012, 0.06], [0.07, 0.045, 0.012, 0.06]]) spot(x, y, rx, ry, 'rgb(74 44 34 / 0.42)');
+    });
     for (const s of [-1, 1]) {
-      blur(5, () => { spot(s * 0.031, 0.01, 0.019, 0.014, 'rgb(120 70 50 / 0.45)'); spot(s * 0.045, -0.036, 0.017, 0.016, 'rgb(225 110 90 / 0.22)'); });
-      spot(s * 0.0315, 0.006, 0.0135, 0.0062, 'rgb(250 246 240)');
-      spot(s * 0.0315, 0.0065, 0.0066, 0.0064, 'rgb(52 34 24)');
-      spot(s * 0.0295, 0.0085, 0.0014, 0.0014, 'rgb(255 255 255)');
-      g.strokeStyle = 'rgb(30 18 14)';
-      g.lineWidth = woman ? 4 : 2.6;
+      blur(5, () => { spot(s * 0.031, 0.012, 0.018, 0.013, 'rgb(120 70 50 / 0.42)'); spot(s * 0.046, -0.034, 0.016, 0.014, 'rgb(214 108 90 / 0.14)'); spot(s * 0.05, -0.062, 0.012, 0.02, 'rgb(130 80 60 / 0.16)'); });
+      blur(3, () => { spot(s * 0.0125, -0.014, 0.0035, 0.018, 'rgb(130 78 60 / 0.24)'); spot(s * 0.0315, -0.0045, 0.012, 0.0028, 'rgb(130 78 64 / 0.3)'); });
+      spot(s * 0.0315, 0.0055, 0.0128, 0.0054, 'rgb(232 226 220)');
+      spot(s * 0.0315, 0.0062, 0.0058, 0.0056, 'rgb(74 48 32)');
+      spot(s * 0.0315, 0.0062, 0.0026, 0.0028, 'rgb(20 14 12)');
+      blur(0.8, () => spot(s * 0.0315, 0.0102, 0.013, 0.0022, 'rgb(40 26 22 / 0.5)'));
+      spot(s * 0.0298, 0.0078, 0.0011, 0.0011, 'rgb(255 255 255 / 0.9)');
+      g.strokeStyle = 'rgb(38 24 20)';
+      g.lineWidth = woman ? 2.8 : 1.8;
       g.beginPath();
       g.moveTo(X(s * 0.0175), Y(0.0045));
       g.quadraticCurveTo(X(s * 0.032), Y(0.0175), X(s * 0.0465), Y(0.007));
       g.stroke();
       blur(0.8, () => {
-        g.strokeStyle = 'rgb(42 28 22 / 0.85)';
-        g.lineWidth = woman ? 4 : 6.5;
+        g.strokeStyle = `rgb(52 36 28 / ${woman ? 0.6 : 0.72})`;
+        g.lineWidth = woman ? 3.4 : 5.6;
         g.beginPath();
         g.moveTo(X(s * 0.015), Y(0.0235));
         g.quadraticCurveTo(X(s * 0.032), Y(0.033), X(s * 0.049), Y(0.022));
@@ -116,10 +124,10 @@ function faces() {
       blur(1.2, () => spot(s * 0.0075, -0.0375, 0.0035, 0.0022, 'rgb(90 45 35 / 0.7)'));
     }
     blur(1, () => {
-      spot(0, -0.063, woman ? 0.021 : 0.022, 0.0052, woman ? 'rgb(214 122 112)' : 'rgb(214 158 142)');
-      spot(0, -0.0705, 0.0165, 0.0055, woman ? 'rgb(222 134 122)' : 'rgb(222 168 152)');
-      g.strokeStyle = 'rgb(110 40 36 / 0.8)';
-      g.lineWidth = 2;
+      spot(0, -0.063, woman ? 0.021 : 0.022, 0.0052, woman ? 'rgb(214 150 140)' : 'rgb(208 162 148)');
+      spot(0, -0.0705, 0.0165, 0.0055, woman ? 'rgb(226 166 154)' : 'rgb(218 174 160)');
+      g.strokeStyle = 'rgb(110 48 42 / 0.7)';
+      g.lineWidth = 1.4;
       g.beginPath();
       g.moveTo(X(-0.021), Y(-0.0655));
       g.quadraticCurveTo(X(0), Y(-0.0675), X(0.021), Y(-0.0655));
@@ -135,11 +143,23 @@ function faces() {
   return texture;
 }
 
+// Folds in the cloth and strands in the hair, felt only by the light. They fade out where a dot of the screen covers more.
+const RELIEF = `
+  float seenWidth = max( fwidth( vBody.y ), max( fwidth( vBody.x ), fwidth( vBody.z ) ) ), sheer = 1.0 - smoothstep( 0.004, 0.014, seenWidth ), relief = 0.0;
+  if ( vWorn.w > 0.5 && vWorn.w < 2.5 ) {
+    float drift = 3.0 * sin( vBody.x * 21.0 + vBody.z * 17.0 ) + 2.0 * sin( vBody.y * 13.0 + vBody.x * 9.0 );
+    relief = 0.0016 * sin( vBody.y * 58.0 + drift ) * sin( vBody.x * 27.0 + vBody.z * 24.0 + 1.7 * sin( vBody.y * 19.0 ) ) + 0.0005 * sin( vBody.y * 143.0 + 2.0 * drift + vBody.x * 60.0 );
+  } else if ( vWorn.w > 2.5 && vWorn.w < 3.5 ) relief = 0.0011 * ( sin( vWorn.x * 74.0 + 4.0 * sin( vWorn.x * 11.0 + vWorn.y * 9.0 ) ) + 0.6 * sin( vWorn.x * 163.0 + vWorn.y * 24.0 ) );
+  vec3 alongX = dFdx( - vViewPosition ), alongY = dFdy( - vViewPosition ), acrossX = cross( alongY, normal ), acrossY = cross( normal, alongX );
+  float turned = dot( alongX, acrossX ) * faceDirection;
+  normal = normalize( abs( turned ) * normal - sign( turned ) * sheer * ( dFdx( relief ) * acrossX + dFdy( relief ) * acrossY ) );`;
+
 // Necklines, open jackets, buttons, belts and soles, drawn on the clothes for every dot of the screen.
 const TAILORING = `
   vec3 dye = vDyed;
   float aside = abs( vWorn.x ), high = vWorn.y, front = smoothstep( - 0.05, 0.1, vWorn.z ), blur = max( fwidth( vWorn.x ), 0.0008 ), fine = max( fwidth( high ), 0.0008 );
-  if ( vWorn.w < 0.5 ) dye *= texture2D( map, vMapUv ).rgb;
+  // Where little light gets to it, skin glows red.
+  if ( vWorn.w < 0.5 ) dye *= texture2D( map, vMapUv ).rgb * mix( vec3( 1.0, 0.86, 0.8 ), vec3( 1.0 ), smoothstep( 0.1, 0.8, vFree ) );
   else if ( vWorn.w < 1.5 ) {
     #define BAND( x, a, b, soft ) ( smoothstep( ( a ) - soft, ( a ) + soft, x ) * ( 1.0 - smoothstep( ( b ) - soft, ( b ) + soft, x ) ) )
     if ( aside < 1.0 ) {
@@ -165,22 +185,29 @@ const TAILORING = `
     dye *= 1.0 - 0.3 * front * step( 0.88, high ) * ( 1.0 - smoothstep( 0.002, 0.006, abs( aside - 0.075 - ( high - 0.9 ) * - 0.5 ) ) );
   } else if ( vWorn.w < 3.5 ) {
     float strand = sin( vWorn.x * 90.0 + 5.0 * sin( vWorn.x * 13.0 ) ) * 0.5 + sin( vWorn.x * 211.0 + high * 30.0 ) * 0.5;
-    dye *= 1.0 + 0.35 * strand;
+    dye *= 1.0 + 0.3 * strand;
+    dye += 0.05 * dye.r / ( dye.r + 0.1 ) * pow( saturate( normalize( vNormal ).y ), 3.0 ) * ( 1.0 + 0.5 * strand );
   } else if ( aside < 1.0 ) dye = mix( mix( vec3( 0.75 ), dye * 0.4, step( 0.5, vOwn ) ), dye, smoothstep( 0.018, 0.022, high ) );
   diffuseColor.rgb = dye;`;
 
 function clothed() {
   const material = new THREE.MeshLambertMaterial({ map: faces(), reflectivity: 0 });
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = `attribute float slot; attribute vec3 tone; attribute vec3 top; attribute vec3 bottom; attribute vec3 locks; attribute vec3 feet; attribute float own; varying vec3 vDyed; varying vec3 vTone; varying vec4 vWorn; flat varying float vOwn;\n${shader.vertexShader}`
+    shader.vertexShader = `attribute float slot; attribute vec3 tone; attribute vec3 top; attribute vec3 bottom; attribute vec3 locks; attribute vec3 feet; attribute float own; attribute float free; varying float vFree; varying vec3 vBody; varying vec3 vDyed; varying vec3 vTone; varying vec4 vWorn; flat varying float vOwn;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vDyed = slot < 0.5 ? tone : slot < 1.5 ? top : slot < 2.5 ? bottom : slot < 3.5 ? locks : feet;
       vTone = tone;
+      vBody = position;
+      vFree = free;
       // The place on the piece of clothing, how much it looks forward, and what piece it is.
       vWorn = vec4( uv, normal.z, slot );
       vOwn = own;`);
-    shader.fragmentShader = `varying vec3 vDyed; varying vec3 vTone; varying vec4 vWorn; flat varying float vOwn;\n${shader.fragmentShader}`
-      .replace('#include <map_fragment>', TAILORING);
+    shader.fragmentShader = `varying float vFree; varying vec3 vBody; varying vec3 vDyed; varying vec3 vTone; varying vec4 vWorn; flat varying float vOwn;\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', TAILORING)
+      .replace('#include <normal_fragment_maps>', RELIEF)
+      .replace('#include <aomap_fragment>', `
+        reflectedLight.indirectDiffuse *= mix( 0.3, 1.0, vFree );
+        reflectedLight.directDiffuse *= mix( 0.65, 1.0, vFree );`);
   };
   material.customProgramCacheKey = () => 'people';
   return material;
@@ -210,7 +237,7 @@ export function* createPeople() {
     geometry.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array(mine.map(({ n }) => (n * 0.618 + 0.13) % 1)), 1));
     yield;
     // Pieces of clothing stay apart, and so do the arms, whose uv is 3, from the trunk.
-    const { slot, uv } = geometry.attributes, plain = coarser(geometry, 0.05, (i) => slot.getX(i) + (uv.getX(i) > 1 ? 8 : 0));
+    const { slot, uv } = geometry.attributes, plain = coarser(geometry, 0.05, (i) => slot.getX(i) + (uv.getX(i) > 1 ? 8 : 0), (i) => slot.getX(i));
     for (const [part, attribute] of Object.entries(geometry.attributes)) if (attribute.isInstancedBufferAttribute) plain.setAttribute(part, attribute.clone());
     const afar = new THREE.InstancedMesh(plain, material, mine.length);
     afar.instanceMatrix.copy(mesh.instanceMatrix);

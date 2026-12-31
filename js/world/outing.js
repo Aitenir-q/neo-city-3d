@@ -1,8 +1,9 @@
 // The walk outdoors: where a visitor on foot can go, and the places worth seeing.
 import * as THREE from 'three';
-import { PLAZA, PLAZA_GROUNDS } from './plaza.js?v=d78660e356';
-import { chunk, pairs, toWorld, world } from './shapes.js?v=d78660e356';
-import { GROUNDS } from './yard.js?v=d78660e356';
+import { findPath } from '../model/layout.js?v=f8f2170ace';
+import { PLAZA, PLAZA_GROUNDS } from './plaza.js?v=f8f2170ace';
+import { chunk, pairs, toWorld, world } from './shapes.js?v=f8f2170ace';
+import { GROUNDS } from './yard.js?v=f8f2170ace';
 
 // Each place is [name, plan position of the visitor, what they look at].
 const PLACES = [
@@ -107,6 +108,10 @@ export function createOuting({ walls, obstacles, posts }) {
     }
     return last;
   }
+  const inSight = (from, to) => {
+    const end = before(from, to);
+    return Math.hypot(end[0] - to[0], end[1] - to[1]) < 1;
+  };
   const away = ([x, z], i) => Math.hypot(PLACES[i].position[0] - x, PLACES[i].position[1] - z);
   return {
     // As createWalk() wants it, see flatGround() in walk.js.
@@ -121,9 +126,11 @@ export function createOuting({ walls, obstacles, posts }) {
       return before(from, [origin.x + direction.x * far, origin.z + direction.z * far]);
     },
     places: PLACES, middle: new THREE.Vector3((MIN_X + MAX_X) / 2, 0, (MIN_Z + MAX_Z) / 2), radius: 190,
-    hidden(eye, { x, z }) {
-      const end = before([eye.x, eye.z], [x, z]);
-      return Math.hypot(end[0] - x, end[1] - z) > 1;
+    hidden: (eye, { x, z }) => !inSight([eye.x, eye.z], [x, z]),
+    // Where one standing in place `from` heads first to get to place `to`: straight there or to the last corner in sight.
+    towards(from, to) {
+      const start = PLACES[from].position, end = PLACES[to].position;
+      return inSight(start, end) ? end : findPath(grid, start, end).findLast((spot) => inSight(start, spot)) ?? end;
     },
     turf: { lawns: turf.canvas, span: [MIN_X, MIN_Z, MAX_X - MIN_X, MAX_Z - MIN_Z] },
   };

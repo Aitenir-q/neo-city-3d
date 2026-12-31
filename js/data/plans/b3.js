@@ -1,9 +1,11 @@
-import { rect as r } from '../geom.js?v=d78660e356';
+import { rect as r } from '../geom.js?v=f8f2170ace';
+import { HOUSE_3 } from './cores.js?v=f8f2170ace';
 
 // Traced from PDF page 34.
 export default {
   ppm: 54.5,
   origin: [36.9, 32.9],
+  core: HOUSE_3,
   types: [
     {
       id: 'A', area: 69.48,

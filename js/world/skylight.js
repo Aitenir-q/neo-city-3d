@@ -2,7 +2,7 @@
 // each place sees, whether the ground around it is in the sun, and what colour the sunlit walls and the lamps throw
 // back. This takes a moment; afterwards the materials only read two small volumes, which are mixed anew for every hour.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=d78660e356';
+import { LITE } from './assets.js?v=f8f2170ace';
 
 const CELLS = LITE ? [24, 10, 24] : [36, 13, 36];
 const RAYS = 48;

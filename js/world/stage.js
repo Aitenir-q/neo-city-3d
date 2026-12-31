@@ -3,20 +3,22 @@
 // Frames are drawn only when something changes.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LITE } from './assets.js?v=d78660e356';
-import { mirrored } from './facade.js?v=d78660e356';
-import { createFrame } from './frame.js?v=d78660e356';
-import { createGlow } from './glow.js?v=d78660e356';
-import { graded } from './grade.js?v=d78660e356';
-import { lightLamps } from './lamps.js?v=d78660e356';
-import { createOcclusion } from './occlusion.js?v=d78660e356';
-import { lightRange } from './mountains.js?v=d78660e356';
-import { createPace } from './pace.js?v=d78660e356';
-import { createSky } from './sky.js?v=d78660e356';
+import { LITE } from './assets.js?v=f8f2170ace';
+import { mirrored } from './facade.js?v=f8f2170ace';
+import { createFrame } from './frame.js?v=f8f2170ace';
+import { createGlow } from './glow.js?v=f8f2170ace';
+import { graded } from './grade.js?v=f8f2170ace';
+import { lightLamps } from './lamps.js?v=f8f2170ace';
+import { createOcclusion } from './occlusion.js?v=f8f2170ace';
+import { lightRange } from './mountains.js?v=f8f2170ace';
+import { createPace } from './pace.js?v=f8f2170ace';
+import { createSky } from './sky.js?v=f8f2170ace';
 
 // The most one frame may advance an animation, so a slow frame never shows as a jump.
 const FRAME_CAP = 34;
 const MARKER_GAP = 38;
+// What a marker needs beside its point, in pixels.
+const MARKER_ROOM = 80;
 // Numbers of houses nearer to each other than this many pixels cannot both be read.
 const COVERED = 34;
 // How many frames without a change count as standing still.
@@ -64,6 +66,30 @@ export function createStage(host, markerLayer) {
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
   controls.autoRotateSpeed = 0.6;
+
+  // The height the camera must keep over a place, given by the view.
+  let over = null;
+  const spot = new THREE.Vector3();
+  // How far down an orbit may tilt before it runs into a house.
+  function tilt({ radius, phi, theta }, centre) {
+    const clear = (angle) => {
+      spot.setFromSphericalCoords(radius, angle, theta).add(centre);
+      return spot.y >= over(spot.x, spot.z);
+    };
+    if (!over || clear(phi)) return phi;
+    let low = phi, high = phi;
+    while (!clear(high)) {
+      low = high;
+      high -= 0.03;
+      if (high < controls.minPolarAngle) return phi;
+    }
+    for (let i = 0; i < 12; i++) {
+      const middle = (low + high) / 2;
+      if (clear(middle)) high = middle;
+      else low = middle;
+    }
+    return high;
+  }
 
   // Nothing is drawn before the shaders are ready, see compile().
   let awake = false;
@@ -125,6 +151,39 @@ export function createStage(host, markerLayer) {
   new ResizeObserver(resize).observe(host);
 
   const projected = new THREE.Vector3();
+
+  // Labels with a choice of `spots` take those where, once the camera has arrived, they cover one another least; the
+  // first spot is the one they like best.
+  function arrange(labels) {
+    const eye = camera.clone();
+    if (flight) {
+      const { target, orbit, fov } = flight.to;
+      eye.fov = fov;
+      eye.updateProjectionMatrix();
+      eye.position.setFromSpherical(orbit).add(target);
+      eye.lookAt(target);
+      eye.updateMatrixWorld();
+    }
+    const items = labels.map((label) => {
+      const { offsetWidth: w, offsetHeight: h } = label.element.firstChild;
+      const boxes = label.spots.map((spot) => {
+        projected.copy(spot).project(eye);
+        const x = ((projected.x + 1) / 2) * size.w, y = ((1 - projected.y) / 2) * size.h;
+        return [x - w / 2 - 3, y - h - 3, x + w / 2 + 3, y + 3];
+      });
+      return { label, boxes, at: 0 };
+    });
+    const shared = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    for (let round = 0; round < 4; round++) {
+      for (const item of items) {
+        const others = items.filter((other) => other !== item).map(({ boxes, at }) => boxes[at]), [first] = item.boxes;
+        const costs = item.boxes.map((box) => others.reduce((sum, other) => sum + shared(box, other), Math.hypot(box[0] - first[0], box[1] - first[1]) * 0.5));
+        item.at = costs.indexOf(Math.min(...costs));
+      }
+    }
+    for (const { label, at } of items) label.position = label.spots[at];
+  }
+
   function placeMarkers() {
     const { w, h } = size;
     const toScreen = (position) => {
@@ -135,8 +194,16 @@ export function createStage(host, markerLayer) {
       const position = typeof marker.position === 'function' ? marker.position(camera) : marker.position;
       const [x, y, z] = toScreen(position);
       const visible = z < 1 && x > -60 && x < w + 60 && y > -60 && y < h + 60;
-      return { marker, x, y, z, visible, behind: visible && Boolean(marker.behind?.()) };
+      return { marker, x, y, z, visible, behind: visible && Boolean(marker.behind?.()), side: 0 };
     });
+    // Of those out of sight to the left and to the right, the nearest waits at the edge of the screen.
+    for (const side of [-1, 1]) {
+      const waiting = placed.filter(({ marker, x, z }) => marker.waits && (z >= 1 || x < MARKER_ROOM / 2 || x > w - MARKER_ROOM)
+        && Math.sign(projected.copy(marker.position).applyMatrix4(camera.matrixWorldInverse).x || 1) === side);
+      const nearest = waiting.sort((a, b) => a.marker.position.distanceTo(camera.position) - b.marker.position.distanceTo(camera.position))[0];
+      for (const item of waiting) item.visible = item === nearest;
+      if (nearest) Object.assign(nearest, { side, x: side < 0 ? 0 : w, y: h * 0.6, behind: false });
+    }
     // Markers stacked up a facade are thinned out when they would pile on one another.
     const taken = [];
     for (const item of [...placed].sort((a, b) => Boolean(b.marker.keep) - Boolean(a.marker.keep))) {
@@ -153,9 +220,11 @@ export function createStage(host, markerLayer) {
     // Markers never move off their points (pushing them apart made them jump as the view moved);
     // where two meet, the nearer one lies on top.
     [...placed].sort((a, b) => b.z - a.z).forEach(({ marker }, i) => marker.element.style.setProperty('--near', i));
-    for (const { marker, x, y, visible, behind } of placed) {
+    for (const { marker, x, y, visible, behind, side } of placed) {
       marker.element.style.display = visible ? '' : 'none';
       marker.element.classList.toggle('behind', behind);
+      marker.element.classList.toggle('to-left', side < 0);
+      marker.element.classList.toggle('to-right', side > 0);
       marker.element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       if (marker.floor) marker.element.style.setProperty('--drop', `${Math.max(0, toScreen(marker.floor)[1] - y)}px`);
     }
@@ -202,6 +271,14 @@ export function createStage(host, markerLayer) {
       if (walker.update(Math.min(delta / 1000, 0.05))) dirty = true;
     } else {
       controls.update();
+      if (over) {
+        const orbit = orbitFrom(camera.position, controls.target), phi = tilt(orbit, controls.target);
+        if (phi < orbit.phi) {
+          orbit.phi = phi;
+          camera.position.setFromSpherical(orbit).add(controls.target);
+          camera.lookAt(controls.target);
+        }
+      }
       // Their own word is not taken for it: at the limit of the zoom they report a change for ever, out of rounding.
       if (camera.position.distanceToSquared(seenFrom) > 1e-6) dirty = true;
     }
@@ -316,6 +393,7 @@ export function createStage(host, markerLayer) {
     setMarkers(next) {
       markers = next;
       markerLayer.replaceChildren(...next.map((m) => m.element));
+      arrange(next.filter((m) => m.spots));
       invalidate();
     },
     setWalker(next) {
@@ -330,7 +408,8 @@ export function createStage(host, markerLayer) {
       tween = step ? { t: 0, duration, step, done, started: false } : null;
       invalidate();
     },
-    fly(position, centre, { duration = 1400, fov = 32, limits } = {}) {
+    fly(position, centre, { duration = 1400, fov = 32, limits, over: height = null } = {}) {
+      over = height;
       controls.autoRotate = false;
       Object.assign(controls, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI }, limits);
       camera.near = 1;
@@ -339,6 +418,7 @@ export function createStage(host, markerLayer) {
       const from = { target: controls.target.clone(), orbit: orbitFrom(camera.position, controls.target), fov: camera.fov };
       const to = { target: centre.clone(), orbit: orbitFrom(position, centre), fov };
       to.orbit.radius = THREE.MathUtils.clamp(to.orbit.radius, controls.minDistance, controls.maxDistance);
+      to.orbit.phi = tilt(to.orbit, centre);
       const turn = Math.atan2(Math.sin(to.orbit.theta - from.orbit.theta), Math.cos(to.orbit.theta - from.orbit.theta));
       flight = { t: 0, duration: indoors ? 1 : Math.max(duration, 1), from, to, turn, started: indoors };
       indoors = false;

@@ -598,7 +598,7 @@ export function spines(tones) {
 export function windows(style) {
   const rnd = random(19 + style * 7);
   return paint(1024, 1024, (g, w, h) => {
-    g.fillStyle = ['#ece8de', '#e6ddd0', '#efeeea'][style];
+    g.fillStyle = ['#ece8de', '#e6ddd0', '#efeeea', '#e8dfd2'][style];
     g.fillRect(0, 0, w, h);
     if (style === 1) {
       for (let y = 0; y < h; y += 8) {
@@ -634,7 +634,8 @@ export function windows(style) {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) {
         const x = col * 256, y = row * 256;
-        if (style === 2) pane(x + 26, y + 62, 204, 132, 3);
+        if (style === 3) pane(x + 20, y + 28, 216, 196, 2);
+        else if (style === 2) pane(x + 26, y + 62, 204, 132, 3);
         else if (style === 1) pane(x + 66, y + 62, 124, 132, 2);
         else if (col % 2) pane(x + 58, y + 62, 140, 130, 2);
         else {
@@ -657,19 +658,215 @@ export function windows(style) {
   });
 }
 
-export function screen() {
-  return paint(256, 144, (g, w, h) => {
-    const sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#1d3a5f');
-    sky.addColorStop(0.62, '#d98b5f');
-    sky.addColorStop(1, '#241c22');
-    g.fillStyle = sky;
+// What is on television: mountains at dusk, the sea, a town by night, a misty wood.
+export function film(which) {
+  const rnd = random(which * 31 + 7);
+  return paint(512, 288, (g, w, h) => {
+    const wash = (y0, y1, ...stops) => {
+      const fill = g.createLinearGradient(0, y0, 0, y1);
+      stops.forEach((tone, i) => fill.addColorStop(i / (stops.length - 1), tone));
+      g.fillStyle = fill;
+      g.fillRect(0, y0, w, y1 - y0);
+    };
+    const glow = (x, y, r, tone, strength) => {
+      const fill = g.createRadialGradient(x, y, 0, x, y, r);
+      fill.addColorStop(0, `rgba(${tone}, ${strength})`);
+      fill.addColorStop(1, `rgba(${tone}, 0)`);
+      g.fillStyle = fill;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const ridge = (base, high, rough, tone) => {
+      const turn = rnd() * 9;
+      g.fillStyle = tone;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 2) {
+        const t = x / w;
+        g.lineTo(x, base - high * (Math.abs(Math.sin(t * 4 + turn)) * 0.6 + Math.abs(Math.sin(t * 11 + turn * 2)) * 0.28 + Math.sin(t * 53 + turn) * rough + Math.sin(t * 131 + turn) * rough * 0.5));
+      }
+      g.lineTo(w, h);
+      g.fill();
+    };
+    [
+      () => {
+        wash(0, h, '#16294a', '#5b5a86', '#e0906a', '#f6c98a');
+        glow(w * 0.68, h * 0.6, 120, '255, 226, 170', 0.9);
+        ['#a9728a', '#74547c', '#443c62', '#231f3a', '#100f1c'].forEach((tone, i) => ridge(h * (0.66 + i * 0.09), h * (0.24 - i * 0.03), 0.05, tone));
+      },
+      () => {
+        wash(0, h * 0.52, '#3f86c4', '#9cc9e6', '#eef3ee');
+        for (let i = 0; i < 26; i++) glow(rnd() * w, h * (0.12 + rnd() * 0.24), 20 + rnd() * 46, '255, 255, 255', 0.28);
+        ridge(h * 0.53, h * 0.1, 0.04, '#7f9db2');
+        wash(h * 0.52, h, '#4fb0c4', '#1f7fa0', '#0c4b70');
+        for (let i = 0; i < 420; i++) {
+          const y = 0.53 + rnd() ** 1.5 * 0.46;
+          g.fillStyle = `rgba(255, 255, 255, ${rnd() * 0.22})`;
+          g.fillRect(rnd() * w, y * h, 4 + rnd() * 60 * (y - 0.4), 1 + (y - 0.5) * 3);
+        }
+        // A sail.
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.moveTo(w * 0.34, h * 0.36);
+        g.lineTo(w * 0.34, h * 0.55);
+        g.lineTo(w * 0.4, h * 0.55);
+        g.fill();
+        g.fillStyle = '#33454f';
+        g.fillRect(w * 0.325, h * 0.56, w * 0.08, h * 0.014);
+      },
+      () => {
+        wash(0, h * 0.7, '#0a1228', '#243a63', '#8a5f77');
+        for (const [low, tone, lit] of [[0.34, '#1b2744', 0.12], [0.44, '#101a32', 0.3], [0.52, '#0a1122', 0.42]]) {
+          for (let x = 0; x < w;) {
+            const wide = 18 + rnd() * 34, top = h * (low + rnd() * 0.2);
+            g.fillStyle = tone;
+            g.fillRect(x, top, wide, h);
+            for (let y = top + 5; y < h * 0.7; y += 7) for (let k = x + 4; k < x + wide - 5; k += 6) {
+              if (rnd() > lit) continue;
+              g.fillStyle = rnd() > 0.25 ? '#ffd58c' : '#cfe6ff';
+              g.fillRect(k, y, 3, 3.5);
+            }
+            x += wide + 1;
+          }
+        }
+        wash(h * 0.72, h, '#141d36', '#060a14');
+        for (let i = 0; i < 90; i++) {
+          g.fillStyle = `rgba(255, ${190 + rnd() * 50}, 130, ${rnd() * 0.3})`;
+          g.fillRect(rnd() * w, h * (0.73 + rnd() * 0.25), 2 + rnd() * 26, 1.5);
+        }
+      },
+      () => {
+        wash(0, h, '#cfdcd6', '#e6e6d2', '#93a68a');
+        glow(w * 0.3, h * 0.2, 170, '255, 244, 206', 0.85);
+        ['#b3c5bd', '#8aa69a', '#5b7d6e', '#345546', '#162c22'].forEach((tone, i) => {
+          g.fillStyle = tone;
+          for (let x = -10; x < w + 10; x += 5 + i * 2.4) {
+            const high = h * (0.16 + i * 0.05) * (0.6 + rnd() * 0.6), wide = high * 0.17, base = h * (0.56 + i * 0.12) + rnd() * 8;
+            for (let k = 0; k < 4; k++) {
+              g.beginPath();
+              g.moveTo(x, base - high * (1 - k * 0.2));
+              g.lineTo(x - wide * (0.5 + k * 0.28), base - high * (0.62 - k * 0.2));
+              g.lineTo(x + wide * (0.5 + k * 0.28), base - high * (0.62 - k * 0.2));
+              g.fill();
+            }
+            g.fillRect(x - 10 - i * 2, base - high * 0.06, 20 + i * 4, h);
+          }
+          g.fillStyle = 'rgba(230, 236, 224, 0.16)';
+          g.fillRect(0, 0, w, h);
+        });
+      },
+    ][which]();
+  });
+}
+
+const GREYS = ['#d9dde2', '#c3c9d1', '#9aa3ae'];
+// What is on the screens of an office: figures, a letter, the plan of a flat.
+export function workspace(which) {
+  const rnd = random(which * 17 + 3);
+  return paint(512, 288, (g, w, h) => {
+    const bar = (x, y, wide, tall, tone) => { g.fillStyle = tone; g.fillRect(x, y, wide, tall); };
+    bar(0, 0, w, h, which === 2 ? '#20262e' : '#eef0f3');
+    bar(0, 0, w, 16, which === 2 ? '#12161b' : '#26435c');
+    [
+      () => {
+        bar(0, 16, 64, h, '#dfe4ea');
+        for (let i = 0; i < 8; i++) bar(10, 30 + i * 18, 26 + rnd() * 18, 5, i === 2 ? '#d58a2c' : '#8d99a6');
+        for (let i = 0; i < 3; i++) {
+          bar(76 + i * 144, 28, 134, 44, '#ffffff');
+          bar(86 + i * 144, 38, 40, 5, GREYS[1]);
+          bar(86 + i * 144, 50, 62, 12, ['#26435c', '#3f8a72', '#d58a2c'][i]);
+        }
+        bar(76, 82, 258, 190, '#ffffff');
+        for (let i = 0; i < 12; i++) {
+          const tall = 30 + rnd() * 60 + i * 6;
+          bar(90 + i * 20, 260 - tall, 12, tall, i % 3 === 2 ? '#d58a2c' : '#4f86ad');
+        }
+        bar(344, 82, 154, 190, '#ffffff');
+        for (let i = 0; i < 11; i++) {
+          bar(354, 94 + i * 16, 50 + rnd() * 30, 5, GREYS[2]);
+          bar(458, 94 + i * 16, 14 + rnd() * 14, 5, GREYS[1]);
+        }
+      },
+      () => {
+        bar(0, 16, w, 22, '#ffffff');
+        for (let i = 0; i < 16; i++) bar(14 + i * 24, 23, 12, 8, GREYS[i % 3]);
+        bar(130, 50, 252, h, '#ffffff');
+        bar(154, 70, 120, 9, '#26435c');
+        for (let i = 0; i < 14; i++) if (i % 5 !== 4) bar(154, 92 + i * 13, i % 5 === 3 ? 90 + rnd() * 60 : 188 + rnd() * 14, 4.5, GREYS[2]);
+        bar(398, 60, 96, 60, '#fff4d8');
+        for (let i = 0; i < 4; i++) bar(406, 70 + i * 11, 50 + rnd() * 28, 4, '#c9a45c');
+      },
+      () => {
+        bar(0, 16, 26, h, '#171b21');
+        for (let i = 0; i < 10; i++) bar(8, 28 + i * 22, 10, 10, '#5a6673');
+        g.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        g.lineWidth = 1;
+        g.beginPath();
+        for (let x = 40; x < w; x += 16) { g.moveTo(x, 16); g.lineTo(x, h); }
+        for (let y = 24; y < h; y += 16) { g.moveTo(26, y); g.lineTo(w, y); }
+        g.stroke();
+        g.strokeStyle = '#e9edf1';
+        g.lineWidth = 4;
+        g.strokeRect(96, 52, 320, 196);
+        g.beginPath();
+        for (const [x0, y0, x1, y1] of [[226, 52, 226, 148], [96, 148, 176, 148], [210, 148, 316, 148], [316, 52, 316, 118], [316, 148, 416, 148], [268, 182, 268, 248]]) { g.moveTo(x0, y0); g.lineTo(x1, y1); }
+        g.stroke();
+        g.strokeStyle = '#5fc3d6';
+        g.lineWidth = 1.5;
+        for (const [x, y, wide, tall] of [[112, 66, 66, 50], [246, 64, 54, 30], [334, 66, 66, 52], [116, 190, 90, 34], [330, 190, 60, 40]]) g.strokeRect(x, y, wide, tall);
+        g.strokeStyle = '#e2a93b';
+        g.beginPath();
+        for (const y of [38, 34]) { g.moveTo(96, y); g.lineTo(416, y); }
+        g.moveTo(434, 52);
+        g.lineTo(434, 248);
+        g.stroke();
+      },
+    ][which]();
+  });
+}
+
+// A whiteboard after a meeting.
+export function board() {
+  const rnd = random(23), pens = ['#23405c', '#b04a3a', '#2f7a5c'];
+  return paint(1024, 576, (g, w, h) => {
+    g.fillStyle = '#f7f8f8';
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#17181f';
-    g.beginPath();
-    g.moveTo(0, h);
-    for (let x = 0; x <= w; x += 16) g.lineTo(x, h * 0.62 + Math.sin(x * 0.05) * 14);
-    g.lineTo(w, h);
-    g.fill();
+    // What the sponge left.
+    for (let i = 0; i < 26; i++) {
+      g.fillStyle = `rgba(90, 110, 130, ${0.01 + rnd() * 0.02})`;
+      g.beginPath();
+      g.ellipse(rnd() * w, rnd() * h, 60 + rnd() * 130, 18 + rnd() * 30, -0.4, 0, 7);
+      g.fill();
+    }
+    g.lineCap = g.lineJoin = 'round';
+    const line = (pen, points, width = 5) => {
+      g.strokeStyle = pens[pen];
+      g.lineWidth = width;
+      g.beginPath();
+      points.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x + rnd() * 3, y + rnd() * 3));
+      g.stroke();
+    };
+    const words = (pen, x, y, count, size) => {
+      for (let i = 0; i < count; i++) {
+        const long = size * (1.5 + rnd() * 2.6), points = [];
+        for (let k = 0; k <= long; k += size * 0.3) points.push([x + k, y - (Math.round(k / (size * 0.3)) % 2 ? size * (0.35 + rnd() * 0.45) : 0)]);
+        line(pen, points, size * 0.13);
+        x += long + size * 0.7;
+      }
+    };
+    words(0, 60, 84, 3, 40);
+    line(1, [[58, 104], [430, 100]]);
+    for (let i = 0; i < 5; i++) {
+      line(2, [[66, 158 + i * 62], [78, 172 + i * 62], [100, 140 + i * 62]]);
+      words(0, 126, 168 + i * 62, 2 + (i % 2), 26);
+    }
+    line(0, [[590, 90], [590, 420], [960, 420]]);
+    line(1, [[606, 380], [680, 330], [742, 344], [816, 246], [880, 218], [946, 118]], 7);
+    line(2, [[606, 396], [700, 372], [800, 330], [946, 262]], 5);
+    words(1, 830, 96, 1, 26);
+    for (const [i, x] of [600, 740, 880].entries()) {
+      line(0, [[x, 476], [x + 96, 476], [x + 96, 532], [x, 532], [x, 476]], 4);
+      if (i < 2) line(0, [[x + 102, 504], [x + 134, 504], [x + 124, 496]], 4);
+      words(i, x + 14, 512, 1, 20);
+    }
   });
 }

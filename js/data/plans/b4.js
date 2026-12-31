@@ -1,9 +1,11 @@
-import { rect as r } from '../geom.js?v=d78660e356';
+import { rect as r } from '../geom.js?v=f8f2170ace';
+import { HOUSE_4 } from './cores.js?v=f8f2170ace';
 
 // Traced from PDF page 43. Buildings 4 and 6 share these layouts.
 export default {
   ppm: 54.5,
   origin: [34.3, 33],
+  core: HOUSE_4,
   types: [
     {
       id: 'A', area: 52.05,

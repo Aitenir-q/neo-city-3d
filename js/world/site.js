@@ -1,29 +1,29 @@
 // The complex, laid out from the master plan (PDF page 15): the houses and what surrounds the plot. The yard is in
 // yard.js, the plaza in plaza.js; the surroundings come from the map (district.js).
 import * as THREE from 'three';
-import { BUILDINGS } from '../data/project.js?v=d78660e356';
-import { pointInPolygon } from '../model/layout.js?v=d78660e356';
-import { fleet } from './cars.js?v=d78660e356';
-import { createDistrict } from './district.js?v=d78660e356';
-import { createGrass } from './grass.js?v=d78660e356';
-import { createEveningLights } from './evening.js?v=d78660e356';
-import { LITE, surface } from './assets.js?v=d78660e356';
-import { facadeMaterials, lamplight, mirrored } from './facade.js?v=d78660e356';
-import { outdoorLook } from './grade.js?v=d78660e356';
-import { showRange } from './mountains.js?v=d78660e356';
-import { createOuting } from './outing.js?v=d78660e356';
-import { bystanders, createPeople } from './people.js?v=d78660e356';
-import { createPlaza } from './plaza.js?v=d78660e356';
-import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=d78660e356';
-import { varied } from './land.js?v=d78660e356';
-import { createSkylight, skylit } from './skylight.js?v=d78660e356';
-import { finish, spread } from './steps.js?v=d78660e356';
-import { lawn, pavers, random, slabs } from './textures.js?v=d78660e356';
-import { createSelection } from './selection.js?v=d78660e356';
-import { createVegetation } from './vegetation.js?v=d78660e356';
-import { createShops, createTower } from './tower.js?v=d78660e356';
-import { paintShowcase } from './showcase.js?v=d78660e356';
-import { BOUNDARY, createYard } from './yard.js?v=d78660e356';
+import { BUILDINGS } from '../data/project.js?v=f8f2170ace';
+import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
+import { fleet } from './cars.js?v=f8f2170ace';
+import { createDistrict } from './district.js?v=f8f2170ace';
+import { createGrass } from './grass.js?v=f8f2170ace';
+import { createEveningLights } from './evening.js?v=f8f2170ace';
+import { LITE, surface } from './assets.js?v=f8f2170ace';
+import { facadeMaterials, lamplight, mirrored } from './facade.js?v=f8f2170ace';
+import { outdoorLook } from './grade.js?v=f8f2170ace';
+import { showRange } from './mountains.js?v=f8f2170ace';
+import { createOuting } from './outing.js?v=f8f2170ace';
+import { bystanders, createPeople } from './people.js?v=f8f2170ace';
+import { createPlaza } from './plaza.js?v=f8f2170ace';
+import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=f8f2170ace';
+import { varied } from './land.js?v=f8f2170ace';
+import { createSkylight, skylit } from './skylight.js?v=f8f2170ace';
+import { finish, spread } from './steps.js?v=f8f2170ace';
+import { lawn, pavers, random, slabs } from './textures.js?v=f8f2170ace';
+import { createSelection } from './selection.js?v=f8f2170ace';
+import { createVegetation } from './vegetation.js?v=f8f2170ace';
+import { createShops, createTower } from './tower.js?v=f8f2170ace';
+import { loadShowcase } from './showcase.js?v=f8f2170ace';
+import { BOUNDARY, createYard } from './yard.js?v=f8f2170ace';
 
 // The hours for which the soft light is worked out.
 const STOPS = [6, 8, 10, 12, 14, 16, 18, 20, 21.5, 23];
@@ -196,7 +196,7 @@ export function createSite(assets) {
       const { position, rotation } = buildings.get(b.id).frame;
       return { x: position.x, z: position.z, turn: rotation.y, w: b.size[1], d: b.size[0], h: b.height };
     }),
-    ...LOW.map((poly) => blockOf(poly, 9.1)),
+    ...LOW.map((poly) => blockOf(pairs(poly), 9.1)),
   ]);
   // What lights the ground after sunset, as [x, y, z, strength]: the lamps and the windows of the shops.
   const lamps = [...bulbs.map((at) => [...at, 24]), ...posts.map(([x, z]) => [x, 8, z, 45])];
@@ -318,7 +318,7 @@ export function createSite(assets) {
   }
 
   return {
-    group, buildings, outing, captureReflections, cube, setDetailShadows, setTime, photograph: vegetation.photograph,
+    group, buildings, neighbours: district.towers, outing, captureReflections, cube, setDetailShadows, setTime, photograph: vegetation.photograph,
     // With `window` the visitor stays at that place and looks out.
     setClose(on, window = null) {
       if (on !== near) shown = null;
@@ -331,7 +331,7 @@ export function createSite(assets) {
     see,
     // Makes ready what only a visitor on foot sees.
     dressUp: (stage) => (dressed ??= (async () => {
-      stage.renderer.initTexture(await paintShowcase());
+      stage.renderer.initTexture(await loadShowcase());
       people = await spread(createPeople());
       skylit(people.children[0].material);
       people.visible = near;

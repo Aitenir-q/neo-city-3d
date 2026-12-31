@@ -1,11 +1,11 @@
 // The bottom bar: building tabs, floor grid, flat card and main menu.
-import { BUILDINGS, isOffice } from './data/project.js?v=d78660e356';
-import { STYLES } from './data/styles.js?v=d78660e356';
-import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=d78660e356';
-import { icon } from './icons.js?v=d78660e356';
-import { STATUS, bookedHere, countStatuses, statusOf, unitId, unitsOf } from './status.js?v=d78660e356';
-import { area, h } from './ui.js?v=d78660e356';
-import { HOURS } from './world/grade.js?v=d78660e356';
+import { BUILDINGS, isOffice } from './data/project.js?v=f8f2170ace';
+import { STYLES } from './data/styles.js?v=f8f2170ace';
+import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=f8f2170ace';
+import { icon } from './icons.js?v=f8f2170ace';
+import { STATUS, bookedHere, countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=f8f2170ace';
+import { area, h } from './ui.js?v=f8f2170ace';
+import { HOURS } from './world/grade.js?v=f8f2170ace';
 
 const item = (label, value, kind = '') => h('div', { class: `fact ${kind}` }, h('span', null, label), h('strong', null, value));
 
@@ -52,7 +52,7 @@ function card({ b, flat, floor, mode, go, onDetails, onBooking, onStyle, style, 
     item(isOffice(b) ? 'Офис' : 'Тип', flat.id, 'named'),
     isOffice(b) ? null : item('Спален', String(flat.bedrooms), 'bedrooms'),
     item('Площадь, м²', area(flat.area)),
-    h('div', { class: `fact status ${status}` }, h('span', null, 'Статус'), h('strong', null, h('i', { class: 'mark' }), own ? 'Ваша бронь' : STATUS[status])),
+    h('div', { class: `fact status ${status}` }, h('span', null, 'Статус'), h('strong', null, h('i', { class: 'mark' }), statusName(id))),
     h('div', { class: 'fact styles' },
       h('span', null, `Отделка: ${style.name}`),
       h('div', { class: 'swatches' }, STYLES.map((s) => h('button', {
@@ -61,7 +61,7 @@ function card({ b, flat, floor, mode, go, onDetails, onBooking, onStyle, style, 
         onclick: () => s.id !== style.id && onStyle(s.id),
       })))),
     h('div', { class: 'actions' },
-      h('button', { class: 'book', disabled: status !== 'free' && !own, onclick: () => onBooking(id) }, icon('home'), own ? 'Снять бронь' : 'Забронировать'),
+      h('button', { class: 'book', disabled: status !== 'free' && !own, onclick: () => onBooking(id) }, icon('home'), own ? 'Снять выбор' : 'Забронировать'),
       h('button', { onclick: onDetails }, icon('info'), 'Подробнее')),
     h('button', {
       class: `square heart${saved ? ' on' : ''}`, 'aria-label': saved ? 'Убрать из избранного' : 'В избранное', 'aria-pressed': saved,

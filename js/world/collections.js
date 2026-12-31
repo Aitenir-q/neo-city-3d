@@ -2,7 +2,7 @@
 // 1 is soft and round, 2 is straight, on thin black frames. A flat keeps to one of them (`set` in project.js). As in
 // furniture.js the front faces +z; `w` and `d` are the width and the depth of the piece.
 import * as THREE from 'three';
-import { bentBack, books, bouquet, bowl, model, part, pile, pillow, plate, puck, round, sheet, tube } from './carpentry.js?v=d78660e356';
+import { bentBack, books, bouquet, bowl, model, part, pile, pillow, plate, puck, round, sheet, tube } from './carpentry.js?v=f8f2170ace';
 
 // What the built-in furniture of each collection is made of, and the panels behind the television: `wide` pieces with
 // a `gap` between them.
@@ -54,7 +54,35 @@ const PENDANTS = [
   },
 ];
 
-const MEETING_CHAIR = (kit, g, spot) => model(kit, g, 'modern_arm_chair_01', { ...spot, width: 0.56, depth: 0.6, height: 0.9 });
+// A swivel chair at a desk: five feet on castors, a sprung stem, a shell of cloth and rests for the arms.
+const STAR = new THREE.Shape(Array.from({ length: 5 }, (_, i) => i * 0.4 * Math.PI).flatMap((turn) => [
+  [turn - 0.09, 0.3], [turn + 0.09, 0.3], [turn + 0.55, 0.07], [turn + 0.707, 0.07],
+].map(([a, r]) => new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r))));
+export function taskChair(kit, g, { x = 0, z = 0, turn = 0, set }) {
+  const chair = new THREE.Group(), m = kit.materials;
+  const frame = set === 1 ? m.metal : m.black, cover = [kit.wraps[1], m.boucle, m.leather][set];
+  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(STAR, { depth: 0.026, bevelEnabled: false }).rotateX(-Math.PI / 2), frame);
+  star.position.y = 0.055;
+  star.castShadow = star.receiveShadow = true;
+  chair.add(star);
+  for (let i = 0; i < 5; i++) round(chair, m.black, 0.026, 0.026, 0.05, Math.cos(i * 0.4 * Math.PI) * 0.275, 0.006, -Math.sin(i * 0.4 * Math.PI) * 0.275);
+  round(chair, m.black, 0.03, 0.036, 0.16, 0, 0.08, 0);
+  round(chair, m.metal, 0.016, 0.016, 0.15, 0, 0.24, 0);
+  part(chair, m.black, 0.58, 0.022, 0.06, 0, 0.392, 0.03);
+  part(chair, m.black, 0.2, 0.04, 0.3, 0, 0.375, -0.04);
+  part(chair, cover, 0.49, 0.075, 0.46, 0, 0.412, 0.02, 0.034);
+  const spine = part(chair, frame, 0.07, 0.42, 0.018, 0, 0.385, -0.262);
+  spine.rotation.x = -0.1;
+  sheet(chair, bentBack({ r: 0.46, thick: 0.045, half: 0.53, low: 0.56, rim: (t) => 1.02 - 0.05 * t * t, deep: 0.26, along: 14, around: 10 }), cover, 0, 0, -0.012);
+  for (const side of [-1, 1]) {
+    part(chair, frame, 0.022, 0.25, 0.045, side * 0.285, 0.392, 0.03);
+    part(chair, m.black, 0.07, 0.024, 0.25, side * 0.28, 0.64, 0.03);
+  }
+  chair.position.set(x, 0, z);
+  chair.rotation.y = turn;
+  g.add(chair);
+}
+
 const CHAIRS = [
   (kit, g, spot) => model(kit, g, 'dining_chair_02', { ...spot, height: 0.9 }),
   // A padded shell on slim legs.
@@ -142,7 +170,16 @@ export const BARE_WALL = {
     if (set === 2) mirror(kit, g, 0, 1.12, 0, 2);
     else pictures(kit, g, set ? 0 : 1, Math.min(1.1, width - 0.2), 0, 1.62, 0, tone + 5);
   },
-  office: (kit, g, { set, width, tone }) => {
+  // The longer of the two is for drawing on.
+  office: (kit, g, { set, width, tone, longest }) => {
+    if (longest) {
+      const m = kit.materials, wide = Math.min(1.8, width - 0.2), tall = wide * 0.56, low = 1.5 - tall / 2;
+      part(g, m.metal, wide + 0.03, tall + 0.03, 0.018, 0, low - 0.015, 0.01);
+      part(g, kit.board, wide, tall, 0.006, 0, low, 0.02);
+      part(g, m.metal, wide * 0.5, 0.014, 0.06, 0, low - 0.03, 0.045);
+      for (const [i, pen] of [m.black, kit.stem, m.terracotta].entries()) part(g, pen, 0.13, 0.016, 0.016, (i - 1) * 0.17, low - 0.016, 0.055);
+      return;
+    }
     const count = Math.max(1, Math.floor(width / 2.6)), each = width / count;
     for (let i = 0; i < count; i++) pictures(kit, g, set, Math.min(1.9, each - 0.2), (i - (count - 1) / 2) * each, 1.62, 0, tone + i);
   },
@@ -184,7 +221,15 @@ const SOFAS = [
 ];
 
 const ARMCHAIRS = [
-  ({ g, w, d, kit }) => model(kit, g, 'mid_century_lounge_chair', { width: w, depth: d }),
+  // Curved like the sofa and on legs like its own.
+  ({ g, m, w, d }) => {
+    const r = Math.min(w, d) / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) round(g, m.walnut, 0.022, 0.013, 0.17, sx * r * 0.6, 0, sz * r * 0.6);
+    sheet(g, puck(r - 0.05, 0.17, 0.06), m.boucle, 0, 0.16, 0.02);
+    sheet(g, puck(r - 0.12, 0.13, 0.06), m.boucle, 0, 0.32, 0.05);
+    sheet(g, bentBack({ r: r - 0.055, thick: 0.1, half: 1.95, low: 0.18, rim: (t) => 0.78 - 0.2 * t * t }), m.boucle);
+    pillow(g, m.linen, 0.4, 0.26, 0.13, 0, 0.45, -r + 0.2, -0.3);
+  },
   ({ g, m, w, d, kit }) => {
     const r = Math.min(w, d) / 2;
     round(g, m.walnut, r * 0.62, r * 0.58, 0.07, 0, 0, 0);
@@ -264,7 +309,7 @@ const HEADBOARDS = [
 
 // Laid for a meal, or for a meeting in an office.
 function table({ g, m, w, d, set, kit, walk, height, office }) {
-  const long = w >= d, chair = office ? MEETING_CHAIR : CHAIRS[set];
+  const long = w >= d, chair = CHAIRS[office ? Math.max(1, set) : set];
   if (w < 1.15 && d < 1.15) {
     const across = Math.max(0.75, Math.min(w, d));
     if (set === 0) model(kit, g, 'round_wooden_table_02', { width: across, depth: across, height: 0.74 });

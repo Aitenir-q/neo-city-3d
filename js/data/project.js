@@ -1,9 +1,9 @@
-import b1 from './plans/b1.js?v=d78660e356';
-import b2 from './plans/b2.js?v=d78660e356';
-import b3 from './plans/b3.js?v=d78660e356';
-import b4 from './plans/b4.js?v=d78660e356';
-import b5 from './plans/b5.js?v=d78660e356';
-import b7 from './plans/b7.js?v=d78660e356';
+import b1 from './plans/b1.js?v=f8f2170ace';
+import b2 from './plans/b2.js?v=f8f2170ace';
+import b3 from './plans/b3.js?v=f8f2170ace';
+import b4 from './plans/b4.js?v=f8f2170ace';
+import b5 from './plans/b5.js?v=f8f2170ace';
+import b7 from './plans/b7.js?v=f8f2170ace';
 
 export const ROOM_NAMES = {
   living: 'Гостиная с кухней',
@@ -15,8 +15,6 @@ export const ROOM_NAMES = {
   wardrobe: 'Гардеробная',
   balcony: 'Балкон',
   office: 'Офис',
-  stair: 'Лестница',
-  lift: 'Лифтовой холл',
 };
 
 // Positions are in master plan preview pixels (PDF page 15 at 2000 px width); heights are in metres. The two office
@@ -110,13 +108,13 @@ export function apartment(buildingId, typeId, mirrored = false) {
     room.name = ROOM_NAMES[room.kind] + (counters[room.kind] > 1 ? ` ${room.n}` : '');
   }
 
-  const furniture = type.furniture.map(([kind, x0, y0, x1, y1, face]) => {
-    const [ax, ay, bx, by] = convert([x0, y0, x1, y1]);
-    return {
-      kind, x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by),
-      face: face && (mirrored ? flipFace[face] : face),
-    };
-  });
+  const boxOf = (corners) => {
+    const [ax, ay, bx, by] = convert(corners);
+    return { x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) };
+  };
+  const furniture = type.furniture.map(([kind, x0, y0, x1, y1, face]) => ({
+    kind, ...boxOf([x0, y0, x1, y1]), face: face && (mirrored ? flipFace[face] : face),
+  }));
 
   const result = {
     id: type.id, area: type.area, building: b, mirrored, rooms, furniture,
@@ -125,6 +123,7 @@ export function apartment(buildingId, typeId, mirrored = false) {
     open: (type.open ?? []).map(convert),
     glass: (type.glass ?? []).map(convert),
     windows: type.windows.map(convert),
+    columns: (type.columns ?? []).map(boxOf),
     bedrooms: type.rooms.filter(([kind]) => kind === 'bedroom').length,
     set: collectionOf(b.layout, type),
   };
@@ -142,5 +141,3 @@ export const sides = (b) => (b.layout.mirror === false ? [false] : [false, true]
 export const unitFloors = (b) => b.floors - b.first + 1;
 
 export const unitsPerFloor = (b) => b.layout.types.length * sides(b).length;
-
-export const shaftPolygons = (b) => (b.layout.shafts ?? []).map((flat) => toMetres(b.layout, flat));

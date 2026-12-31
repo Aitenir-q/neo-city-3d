@@ -1,20 +1,21 @@
 // Moves the one 3D world between its views: district, building, storey, flat and walk.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=d78660e356';
-import { pointInPolygon } from '../model/layout.js?v=d78660e356';
-import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=d78660e356';
-import { createKit } from './furniture.js?v=d78660e356';
-import { createFloor, planFrame } from './floor.js?v=d78660e356';
-import { createCeiling, createInterior } from './interior.js?v=d78660e356';
-import { LITE, loadRooms } from './assets.js?v=d78660e356';
-import { createBaked, lightName, loadLight } from './baked.js?v=d78660e356';
-import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=d78660e356';
-import { lamplit, warmRooms } from './lamps.js?v=d78660e356';
-import { createSite } from './site.js?v=d78660e356';
-import { REAL } from './vegetation.js?v=d78660e356';
-import { finish, spread } from './steps.js?v=d78660e356';
-import { createRing, createWalk, flatGround } from './walk.js?v=d78660e356';
+import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=f8f2170ace';
+import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
+import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=f8f2170ace';
+import { createKit } from './furniture.js?v=f8f2170ace';
+import { createFloor, planFrame } from './floor.js?v=f8f2170ace';
+import { createCeiling, createInterior } from './interior.js?v=f8f2170ace';
+import { LITE, loadRooms } from './assets.js?v=f8f2170ace';
+import { createBaked, lightName, loadLight } from './baked.js?v=f8f2170ace';
+import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=f8f2170ace';
+import { lamplit, warmRooms } from './lamps.js?v=f8f2170ace';
+import { blockOf, chunk } from './shapes.js?v=f8f2170ace';
+import { createSite } from './site.js?v=f8f2170ace';
+import { REAL } from './vegetation.js?v=f8f2170ace';
+import { finish, spread } from './steps.js?v=f8f2170ace';
+import { createRing, createWalk, flatGround } from './walk.js?v=f8f2170ace';
 
 const UP = new THREE.Vector3(0, 1, 0);
 // Each takes up to a hundred megabytes of the graphics card.
@@ -69,7 +70,12 @@ export function createDirector(stage, assets, marker) {
   const frameOf = (b) => site.buildings.get(b.id).frame;
 
   // Volumes of the towers in their own coordinates, for finding unobstructed camera positions.
-  const volumes = BUILDINGS.map((b) => {
+  const neighbours = site.neighbours.map(({ p, h }) => blockOf(chunk(p), h));
+  const volumes = neighbours.map(({ x, z, turn, w, d, h }) => ({
+    inverse: new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z).invert(),
+    box: new THREE.Box3(new THREE.Vector3(-w / 2 - 1, 0, -d / 2 - 1), new THREE.Vector3(w / 2 + 1, h + 4.5, d / 2 + 1)),
+  }));
+  volumes.push(...BUILDINGS.map((b) => {
     const [d, w] = b.size;
     const frame = frameOf(b);
     frame.updateMatrixWorld(true);
@@ -78,7 +84,7 @@ export function createDirector(stage, assets, marker) {
       inverse: frame.matrixWorld.clone().invert(),
       box: new THREE.Box3(new THREE.Vector3(-w / 2 - 1, 0, -d / 2 - 1), new THREE.Vector3(w / 2 + 1, site.buildings.get(b.id).tower.peak + 0.7, d / 2 + 1)),
     };
-  });
+  }));
   const ray = new THREE.Ray();
   const from = new THREE.Vector3(), to = new THREE.Vector3(), hit = new THREE.Vector3();
   // How many of the points cannot be seen from the position because another tower stands in the way.
@@ -92,6 +98,13 @@ export function createDirector(stage, assets, marker) {
       return ray.intersectBox(v.box, hit) !== null && hit.distanceTo(from) < to.distanceTo(from) - 0.5;
     })).length;
   }
+
+  // How high the camera has to be over a place so as to pass above the towers there and not through them.
+  const heightOver = (own) => (x, z) => volumes.reduce((height, { id, inverse, box }) => {
+    if (id !== undefined && id === own) return height;
+    const apart = box.distanceToPoint(from.set(x, 0, z).applyMatrix4(inverse));
+    return Math.max(height, (box.max.y + 6) * (1 - THREE.MathUtils.smoothstep(apart, 10, 120)));
+  }, 0);
 
   // A number seen through another tower, or over its roof while that of its own house is hidden, would be taken for the
   // number of the other one.
@@ -172,7 +185,7 @@ export function createDirector(stage, assets, marker) {
   function samples(kit) {
     const group = new THREE.Group();
     const dot = new THREE.BoxGeometry(0.1, 0.1, 0.1);
-    for (const material of [...Object.values(kit.materials), ...kit.art]) group.add(new THREE.Mesh(dot, material));
+    for (const material of [...Object.values(kit.materials), ...kit.art, ...kit.films, ...kit.work, kit.board]) group.add(new THREE.Mesh(dot, material));
     for (const { scene } of Object.values(kit.models)) group.add(scene.clone());
     group.add(createRing());
     return group;
@@ -304,12 +317,13 @@ export function createDirector(stage, assets, marker) {
   function complex(options) {
     view = { name: 'complex', ...options };
     reset();
-    const target = new THREE.Vector3(8, 52, 6);
-    // From across the avenue and low down, so that the mountains stand behind the towers.
-    const direction = new THREE.Vector3(-0.87, 0.115, 0.48).normalize();
-    const position = target.clone().addScaledVector(direction, Math.max(440, 640 / stage.camera.aspect));
+    const target = new THREE.Vector3(8, 62, 6);
+    // From the corner where no house hides the number of another, and low down, so that the mountains stay in the picture.
+    // An upright screen has sky to spare, and from higher up the numbers stand further apart on it.
+    const direction = new THREE.Vector3(-0.477, stage.camera.aspect < 1 ? 0.194 : 0.14, 0.879).normalize();
+    const position = target.clone().addScaledVector(direction, Math.max(440, 700 / stage.camera.aspect));
     districtLight(new THREE.Vector3(0, 20, 0));
-    stage.fly(position, target, { limits: { minDistance: 160, maxDistance: 900, minPolarAngle: 0.2, maxPolarAngle: 1.47 } });
+    stage.fly(position, target, { over: heightOver(), limits: { minDistance: 160, maxDistance: 900, minPolarAngle: 0.2, maxPolarAngle: 1.47 } });
     stage.setMarkers(BUILDINGS.map((b) => {
       const position = frameOf(b).position.clone().setY(site.buildings.get(b.id).tower.peak + 3.7);
       return { position, single: true, behind: behind(b, position, roofOf(b)), element: marker.building(b, unitsPerFloor(b) * unitFloors(b)) };
@@ -342,17 +356,21 @@ export function createDirector(stage, assets, marker) {
     stage.invalidate();
   }
 
-  // How much the other towers squeeze up against the chosen one on screen.
+  // How much the other towers squeeze up against the chosen one on screen. The neighbours' houses may stand behind it but
+  // not in the foreground at all.
   function crowding(b, position, target) {
     const heading = (point) => Math.atan2(point.x - position.x, point.z - position.z);
     const range = (point) => Math.hypot(point.x - position.x, point.z - position.z);
+    const aside = (centre) => Math.abs(Math.atan2(Math.sin(heading(centre) - heading(target)), Math.cos(heading(centre) - heading(target))));
+    const foreground = neighbours.filter((centre) => range(centre) < range(target)).reduce((sum, centre) => sum
+      + Math.max(0, 1 - aside(centre) / (0.6 + Math.atan(20 / range(centre)))) * 18, 0);
     return BUILDINGS.filter((other) => other !== b).reduce((sum, other) => {
       const centre = frameOf(other).position;
-      const apart = Math.abs(Math.atan2(Math.sin(heading(centre) - heading(target)), Math.cos(heading(centre) - heading(target))));
+      const apart = aside(centre);
       const needed = Math.atan(26 / range(target)) + Math.atan(22 / range(centre)) + 0.1;
       const weight = range(centre) < range(target) ? 16 : 7;
       return sum + (Math.max(0, needed - apart) / needed) * weight;
-    }, 0);
+    }, foreground);
   }
 
   // A three-quarter view of the tower from a side where no other tower is in the way.
@@ -386,6 +404,7 @@ export function createDirector(stage, assets, marker) {
     const distance = fit(90, b.height * 1.38, 32);
     districtLight(target);
     stage.fly(towerPosition(b, target, distance), target, {
+      over: heightOver(b.id),
       limits: { minDistance: distance * 0.55, maxDistance: distance * 1.8, minPolarAngle: 0.6, maxPolarAngle: 1.46 },
     });
     const markers = [];
@@ -495,9 +514,12 @@ export function createDirector(stage, assets, marker) {
       let x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
       if (room.kind === 'hall' || room.kind === 'living') z = Math.min(...zs) + (Math.max(...zs) - Math.min(...zs)) * 0.6;
       x = Math.min(Math.max(x, Math.min(...xs) + 0.4), Math.max(...xs) - 0.4);
+      const spots = [[x, z]], STEP = 0.25;
+      for (let u = Math.min(...xs) + STEP; u < Math.max(...xs); u += STEP) {
+        for (let v = Math.min(...zs) + STEP; v < Math.max(...zs); v += STEP) if (pointInPolygon(u, v, room.poly)) spots.push([u, v]);
+      }
       return {
-        position: data.group.localToWorld(new THREE.Vector3(x, 1.9, z)),
-        floor: data.group.localToWorld(new THREE.Vector3(x, 0, z)),
+        spots: spots.map(([u, v]) => data.group.localToWorld(new THREE.Vector3(u, 1.9, v))),
         element: marker.room(room, () => options.onRoom(index)),
       };
     });
@@ -543,14 +565,27 @@ export function createDirector(stage, assets, marker) {
       return { x, z, a, c };
     }).filter((p) => p.a >= 0 && p.c >= 0 && p.a !== p.c);
 
+    // How far above eye level the marks of doors in much the same direction are put, one over the other, as seen from where
+    // one stands in the room. They are set once: moved about as the view turns, they would jump.
+    const staggered = (doors, [x, z]) => {
+      const seen = doors.map((door) => ({ door, away: Math.hypot(door.x - x, door.z - z), course: Math.atan2(door.x - x, door.z - z) }));
+      seen.sort((a, b) => a.away - b.away).forEach((item, i) => {
+        const beside = seen.slice(0, i).filter(({ course }) => Math.abs(Math.atan2(Math.sin(course - item.course), Math.cos(course - item.course))) < 0.32);
+        item.level = 0;
+        while (beside.some(({ level }) => level === item.level)) item.level++;
+      });
+      return seen.map(({ door, away, level }) => ({ ...door, y: 1.45 + level * away * 0.09 }));
+    };
+    const ground = flatGround(apartment, interior.layout, interior.group);
     const controller = createWalk(stage, {
-      ground: flatGround(apartment, interior.layout, interior.group), frame: group, start: options.startRoom,
+      ground, frame: group, start: options.startRoom,
       onPart(current) {
         // Hotspots lead through the doorways of the room the visitor is standing in.
-        stage.setMarkers(passages.filter((p) => p.a === current || p.c === current).map((p) => {
+        const doors = staggered(passages.filter((p) => p.a === current || p.c === current), ground.view(current).position);
+        stage.setMarkers(doors.map((p) => {
           const next = p.a === current ? p.c : p.a;
           return {
-            position: group.localToWorld(new THREE.Vector3(p.x, 1.45, p.z)),
+            position: group.localToWorld(new THREE.Vector3(p.x, p.y, p.z)),
             floor: group.localToWorld(new THREE.Vector3(p.x, 0.05, p.z)),
             element: marker.step(rooms[next], () => controller.goTo(next)),
           };
@@ -580,11 +615,20 @@ export function createDirector(stage, assets, marker) {
     const controller = createWalk(stage, {
       ground: site.outing, frame: site.group, start: place, onView: () => site.see(stage.camera),
       onPart(current) {
-        stage.setMarkers(places.filter((_, i) => i !== current).map((next) => {
-          const [x, z] = next.position, position = new THREE.Vector3(x, 2.6, z);
+        const [fromX, fromZ] = places[current].position, away = (i) => Math.hypot(places[i].position[0] - fromX, places[i].position[1] - fromZ);
+        const ways = [];
+        // Of several places in one direction only the nearest is named.
+        for (const next of places.map((_, i) => i).filter((i) => i !== current).sort((a, b) => away(a) - away(b))) {
+          const [x, z] = site.outing.towards(current, next);
+          const course = new THREE.Vector2(x - fromX, z - fromZ).normalize();
+          if (ways.some((way) => way.course.dot(course) > 0.98)) continue;
+          ways.push({ next, x, z, course });
+        }
+        stage.setMarkers(ways.map(({ next, x, z }) => {
+          const position = new THREE.Vector3(x, 2.6, z);
           return {
-            position, floor: new THREE.Vector3(x, 0.4, z), behind: () => site.outing.hidden(stage.camera.position, position),
-            element: marker.step(next, () => controller.goTo(places.indexOf(next))),
+            position, floor: new THREE.Vector3(x, 0.4, z), waits: true, behind: () => site.outing.hidden(stage.camera.position, position),
+            element: marker.step(places[next], () => controller.goTo(next)),
           };
         }));
         options.onPlace(current);

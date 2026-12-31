@@ -3,6 +3,7 @@
 // tubes. Metres; a figure stands on the ground at 0 and looks along +z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { finish } from './steps.js?v=f8f2170ace';
 
 const { hypot, max, min, sin, sign, sqrt } = Math;
 
@@ -30,15 +31,31 @@ const below = (shape, level) => (x, y, z) => -melt(-shape(x, y, z), level - y, 0
 // Creases of cloth.
 const creased = (shape, deep) => (x, y, z) => shape(x, y, z) + deep * (sin(21 * x + 9 * y + 3 * sin(11 * z + 5 * y)) * sin(47 * y + 17 * z + 4 * sin(13 * x)) + 0.7 * sin(33 * x + 71 * y + 5 * sin(19 * z + 7 * x)));
 
-// The surface where `field` is 0, with one corner in every cell that it passes through.
-function skin(field, [x0, y0, z0, x1, y1, z1], cell) {
+// How much of the sky gets to a spot whose surface looks along n, from 0 to 1: less the sooner something else comes in the way.
+function openness(field, x, y, z, nx, ny, nz) {
+  const shut = (far) => max(0, 1 - max(field(x + nx * far, y + ny * far, z + nz * far), 0) / (far * 0.8)), wide = shut(0.18);
+  // Nothing there, and so nothing nearer either.
+  return wide ? 1 - 0.4 * wide - 0.6 * shut(0.06) : 1;
+}
+
+// The surface where `field` is 0, with one corner in every cell that it passes through. Works in steps (steps.js).
+function* grown(field, [...box], cell) {
+  // The outermost cells get no faces.
+  const [x0, y0, z0] = box.splice(0, 3).map((v) => v - cell), [x1, y1, z1] = box.map((v) => v + cell);
   const nx = Math.ceil((x1 - x0) / cell) + 1, ny = Math.ceil((y1 - y0) / cell) + 1, nz = Math.ceil((z1 - z0) / cell) + 1;
   const value = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) value[at(i, j, k)] = field(x0 + i * cell, y0 + j * cell, z0 + k * cell);
+  // Where the middle of a block is far from the surface, all of the block is.
+  const BLOCK = 5, clear = BLOCK * cell * 1.2;
+  for (let c = 0; c < nz; c += BLOCK, yield) for (let b = 0; b < ny; b += BLOCK) for (let a = 0; a < nx; a += BLOCK) {
+    const middle = field(x0 + (a + 2) * cell, y0 + (b + 2) * cell, z0 + (c + 2) * cell), far = Math.abs(middle) > clear;
+    for (let k = c; k < min(nz, c + BLOCK); k++) for (let j = b; j < min(ny, b + BLOCK); j++) for (let i = a; i < min(nx, a + BLOCK); i++) {
+      value[at(i, j, k)] = far ? middle : field(x0 + i * cell, y0 + j * cell, z0 + k * cell);
+    }
+  }
   const corner = new Int32Array(value.length).fill(-1), position = [], normal = [], index = [];
   const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const v = new Float32Array(8), e = cell * 0.35;
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  for (let k = 0; k < nz - 1; k++, yield) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let inside = 0;
     for (let c = 0; c < 8; c++) { v[c] = value[at(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]; if (v[c] < 0) inside++; }
     if (!inside || inside === 8) continue;
@@ -75,6 +92,22 @@ function skin(field, [x0, y0, z0, x1, y1, z1], cell) {
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((position.length / 3) * 2), 2));
   geometry.setIndex(index);
+  return geometry;
+}
+const skin = (...what) => finish(grown(...what));
+
+// A level cut through `field` comes out rounded, a little differently in every cell; this makes the hem sharp again.
+function hemmed(geometry, field, hem, cell) {
+  const { position } = geometry.attributes, e = cell * 0.1;
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) >= hem + cell) continue;
+    const x = position.getX(i), z = position.getZ(i), inside = field(x, hem, z);
+    position.setY(i, hem);
+    if (inside < -cell * 1.5) continue;
+    const gx = field(x + e, hem, z) - field(x - e, hem, z), gz = field(x, hem, z + e) - field(x, hem, z - e), g = hypot(gx, gz) || 1;
+    position.setX(i, x - (gx / g) * inside);
+    position.setZ(i, z - (gz / g) * inside);
+  }
   return geometry;
 }
 
@@ -117,10 +150,10 @@ const head = (woman, coarse) => once(`head/${woman}`, () => {
     limb([0, 0.008, 0.077], [0, -0.03, 0.094], 0.006, 0.0115), egg([0, -0.066, 0.075], [0.021, 0.009, 0.012]),
     egg([0.075, -0.012, -0.004], [0.009, 0.029, 0.017]), egg([-0.075, -0.012, -0.004], [0.009, 0.029, 0.017]));
   const whole = joined(0.03, face, limb([0, -0.07, -0.018], [0, -0.2, -0.03], woman ? 0.043 : 0.052, woman ? 0.046 : 0.056));
-  const geometry = skin(whole, [-0.1, -0.24, -0.13, 0.1, 0.14, 0.13], coarse ? 0.017 : 0.0132), { position, uv } = geometry.attributes;
+  const geometry = skin(whole, [-0.1, -0.24, -0.13, 0.1, 0.14, 0.13], coarse ? 0.017 : 0.0105), { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), front = position.getZ(i) > -0.01;
-    uv.setXY(i, (woman ? 0.5 : 0) + 0.5 * (front ? THREE.MathUtils.clamp(x / 0.2 + 0.5, 0.02, 0.98) : x > 0 ? 0.98 : 0.02), THREE.MathUtils.clamp((position.getY(i) + 0.13) / 0.25, 0.02, 0.98));
+    uv.setXY(i, (woman ? 0.5 : 0) + 0.5 * (front ? THREE.MathUtils.clamp(x / 0.2 + 0.5, 0.02, 0.98) : x > 0 ? 0.98 : 0.02), front ? THREE.MathUtils.clamp((position.getY(i) + 0.13) / 0.25, 0.02, 0.98) : 0.02);
   }
   return dyed(geometry, 'skin');
 });
@@ -130,7 +163,7 @@ const hair = (style, coarse) => once(`hair/${style}`, () => {
   const shapes = { short: [], bun: [egg([0, 0.055, -0.135], [0.042, 0.042, 0.038])], bob: [limb([0, 0, -0.03], [0, -0.07, -0.035], 0.092, 0.09)], long: [limb([0, 0, -0.035], [0, -0.22, -0.055], 0.09, 0.075)] }[style];
   const open = joined(0.02, egg([0, -0.045, 0.085], [0.07, 0.108, 0.085]), egg([0, -0.17, 0.03], [0.08, 0.13, 0.075]));
   const whole = above(without(creased(joined(0.03, cap, ...shapes), 0.002), open, 0.02), long ? -0.26 : style === 'bob' ? -0.115 : -0.075);
-  const geometry = skin(whole, [-0.12, -0.29, -0.2, 0.12, 0.16, 0.11], coarse ? 0.022 : 0.018), { position, uv } = geometry.attributes;
+  const geometry = skin(whole, [-0.12, -0.29, -0.2, 0.12, 0.16, 0.11], coarse ? 0.022 : 0.015), { position, uv } = geometry.attributes;
   // Strands run down from the crown.
   for (let i = 0; i < position.count; i++) uv.setXY(i, Math.atan2(Math.abs(position.getX(i)), position.getZ(i) + 0.02), position.getY(i));
   return dyed(geometry, 'hair');
@@ -138,7 +171,7 @@ const hair = (style, coarse) => once(`hair/${style}`, () => {
 
 const hand = (coarse) => once('hand', () => dyed(skin(joined(0.012,
   egg([0, -0.045, 0], [0.016, 0.045, 0.034]), limb([0, 0.05, 0], [0, -0.02, 0], 0.024, 0.021), limb([0, -0.075, -0.018], [0.008, -0.15, -0.012], 0.0095, 0.007), limb([0, -0.08, -0.003], [0.008, -0.16, 0], 0.0095, 0.007),
-  limb([0, -0.078, 0.013], [0.008, -0.148, 0.014], 0.0095, 0.007), limb([0.002, -0.03, 0.026], [0.014, -0.09, 0.048], 0.0105, 0.008)), [-0.035, -0.18, -0.05, 0.035, 0.08, 0.07], coarse ? 0.017 : 0.0132), 'skin'));
+  limb([0, -0.078, 0.013], [0.008, -0.148, 0.014], 0.0095, 0.007), limb([0.002, -0.03, 0.026], [0.014, -0.09, 0.048], 0.0105, 0.008)), [-0.035, -0.18, -0.05, 0.035, 0.08, 0.07], coarse ? 0.017 : 0.0115), 'skin'));
 
 const shoe = (coarse) => once('shoe', () => dyed(measured(skin(below(above(joined(0.03, egg([0, 0.035, 0.082], [0.043, 0.042, 0.093]), egg([0, 0.04, -0.03], [0.037, 0.05, 0.056]), limb([0, 0.04, -0.03], [0, 0.11, -0.035], 0.038, 0.04)), 0), 0.12), [-0.07, -0.025, -0.12, 0.07, 0.145, 0.21], coarse ? 0.022 : 0.0185), 0), 'shoes'));
 
@@ -153,7 +186,7 @@ function continued(geometry, from, to, roll = 0) {
 // `seat` is the height of the hips. `wear` is 'trousers', 'dress' or 'coat'. Works in steps (steps.js).
 export function* createFigure({ woman = false, seat = 0.93, legs, arms, wear = 'trousers', cut = 'short', nod = 0, look = 0, coarse = false, extra = [] }) {
   const up = seat - 0.93, wide = woman ? 0.143 : 0.166, sitting = seat < 0.8;
-  const [y, cell] = [(v) => v + up, coarse ? 0.04 : 0.03];
+  const [y, cell] = [(v) => v + up, coarse ? 0.04 : 0.024];
   const parts = [], sides = [1, -1];
   const hips = sides.map((s) => [s * 0.082, seat, 0]);
   const shoulders = sides.map((s) => [s * wide, y(1.405), -0.014]);
@@ -164,7 +197,7 @@ export function* createFigure({ woman = false, seat = 0.93, legs, arms, wear = '
   const legShapes = legs.flatMap(([knee, foot], i) => [limb(hips[i], knee, thigh, calf + 0.007), limb(knee, foot, calf + 0.004, ankle)]);
   const pelvis = egg([0, y(0.965), -0.012], [woman ? 0.152 : 0.145, 0.12, 0.11]);
   const cloth = bare ? joined(0.02, ...legShapes) : creased(joined(0.035, pelvis, ...legShapes), 0.002);
-  parts.push(dyed(measured(skin(above(cloth, 0.035), box([...hips, ...legs.flatMap(([a, b]) => [a, b]), [0, y(1.06), 0], [0, seat, -0.12]], 0.1), cell), up), bare ? 'skin' : 'bottom'));
+  parts.push(dyed(measured(hemmed(yield* grown(above(cloth, 0.035), box([...hips, ...legs.flatMap(([a, b]) => [a, b]), [0, y(1.06), 0], [0, seat, -0.12]], 0.1), cell), cloth, 0.035, cell), up), bare ? 'skin' : 'bottom'));
   yield;
 
   const chest = [
@@ -184,7 +217,8 @@ export function* createFigure({ woman = false, seat = 0.93, legs, arms, wear = '
   const trunk = joined(0.05, ...chest), arm = joined(0.02, ...sleeves);
   const jacket = creased(joined(0.04, trunk, ...sleeves), 0.0018);
   const loose = sitting && wear !== 'trousers';
-  parts.push(dyed(measured(skin(loose ? jacket : above(jacket, hem), box([...shoulders, ...arms.flatMap(([a, b]) => [a, b]), [0.24, hem, 0.24], [-0.24, hem, -0.24], [0, y(1.5), 0], ...(loose ? legs.map(([k]) => k) : [])], 0.075), cell), up, (a, b, c) => arm(a, b, c) < trunk(a, b, c)), 'top'));
+  const upper = yield* grown(loose ? jacket : above(jacket, hem), box([...shoulders, ...arms.flatMap(([a, b]) => [a, b]), [0.24, hem, 0.24], [-0.24, hem, -0.24], [0, y(1.5), 0], ...(loose ? legs.map(([k]) => k) : [])], 0.075), cell);
+  parts.push(dyed(measured(loose ? upper : hemmed(upper, jacket, hem, cell), up, (a, b, c) => arm(a, b, c) < trunk(a, b, c)), 'top'));
   yield;
 
   const turned = (geometry) => geometry.clone().rotateX(nod).rotateY(look).translate(0, y(1.638), 0.008 + nod * 0.05);
@@ -194,7 +228,16 @@ export function* createFigure({ woman = false, seat = 0.93, legs, arms, wear = '
   yield;
   arms.forEach(([elbow, wrist, hidden], i) => { if (!hidden) parts.push(continued(hand(coarse), elbow, wrist, i ? 0.4 : -0.4)); });
   legs.forEach(([, foot, turn = 0, lift = 0]) => parts.push(shoe(coarse).clone().translate(0, 0, 0.03).rotateX(lift).rotateY(turn).translate(foot[0], foot[1] - 0.09, foot[2])));
-  return mergeGeometries([...parts, ...extra]);
+  yield;
+  const whole = mergeGeometries([...parts, ...extra]), { position, normal } = whole.attributes, free = new Float32Array(position.count);
+  const skull = egg([0, y(1.65), 0.01], [0.082, 0.11, 0.1]);
+  const body = (px, py, pz) => min(py, cloth(px, py, pz), jacket(px, py, pz), skull(px, py, pz));
+  for (let i = 0; i < position.count; i++) {
+    free[i] = openness(body, position.getX(i), position.getY(i), position.getZ(i), normal.getX(i), normal.getY(i), normal.getZ(i));
+    if (i % 1500 === 1499) yield;
+  }
+  whole.setAttribute('free', new THREE.BufferAttribute(free, 1));
+  return whole;
 }
 
 // Things carried or pushed, of plain blocks and tubes.

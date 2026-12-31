@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUILDINGS } from '../data/project.js?v=d78660e356';
-import { pointInPolygon } from '../model/layout.js?v=d78660e356';
-import { LITE, VERSION } from './assets.js?v=d78660e356';
-import { placeOnPicture, surfacesOf } from './charts.js?v=d78660e356';
+import { BUILDINGS } from '../data/project.js?v=f8f2170ace';
+import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
+import { LITE, VERSION } from './assets.js?v=f8f2170ace';
+import { placeOnPicture, surfacesOf } from './charts.js?v=f8f2170ace';
 
 const ROOT = 'assets/light';
 // Sky, ground and lamps come first; the rest are beams of the sun.
@@ -29,7 +29,7 @@ export async function loadLight(name, style) {
   const images = new THREE.TextureLoader();
   const [info, ...sheets] = await Promise.all([
     fetch(`${ROOT}/${name}.json${VERSION}`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); }),
-    ...['even', 'sun'].map((part) => images.loadAsync(`${ROOT}/${name}-${style}-${part}${LITE ? '-lite' : ''}.webp${VERSION}`)),
+    ...['even', 'sun'].map((part) => images.loadAsync(`${ROOT}/${name}-${style}-${part}${LITE ? '-lite' : ''}.avif${VERSION}`)),
   ]);
   for (const sheet of sheets) Object.assign(sheet, { flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter });
   return { ...info, ...info.styles[style], sheets };

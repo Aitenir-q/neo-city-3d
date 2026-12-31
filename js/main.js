@@ -1,17 +1,17 @@
-import { renderBar } from './bar.js?v=d78660e356';
-import { apartment, building, isOffice } from './data/project.js?v=d78660e356';
-import { currentStyle } from './data/styles.js?v=d78660e356';
-import { bookingDialog, detailsDialog } from './dialogs.js?v=d78660e356';
-import { icon } from './icons.js?v=d78660e356';
-import { h } from './ui.js?v=d78660e356';
-import { markerFactory } from './markers.js?v=d78660e356';
-import { aboutScreen } from './screens/about.js?v=d78660e356';
-import { galleryScreen } from './screens/gallery.js?v=d78660e356';
-import { favoritesScreen, searchScreen } from './screens/search.js?v=d78660e356';
-import { unitId } from './status.js?v=d78660e356';
-import { loadAssets } from './world/assets.js?v=d78660e356';
-import { createDirector } from './world/director.js?v=d78660e356';
-import { createStage } from './world/stage.js?v=d78660e356';
+import { renderBar } from './bar.js?v=f8f2170ace';
+import { apartment, building, isOffice } from './data/project.js?v=f8f2170ace';
+import { currentStyle } from './data/styles.js?v=f8f2170ace';
+import { bookingDialog, detailsDialog } from './dialogs.js?v=f8f2170ace';
+import { icon } from './icons.js?v=f8f2170ace';
+import { h } from './ui.js?v=f8f2170ace';
+import { markerFactory } from './markers.js?v=f8f2170ace';
+import { aboutScreen } from './screens/about.js?v=f8f2170ace';
+import { galleryScreen } from './screens/gallery.js?v=f8f2170ace';
+import { favoritesScreen, searchScreen } from './screens/search.js?v=f8f2170ace';
+import { unitId } from './status.js?v=f8f2170ace';
+import { loadAssets } from './world/assets.js?v=f8f2170ace';
+import { createDirector } from './world/director.js?v=f8f2170ace';
+import { createStage } from './world/stage.js?v=f8f2170ace';
 
 const PAGES = { search: searchScreen, favorites: favoritesScreen, gallery: galleryScreen, about: aboutScreen };
 

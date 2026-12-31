@@ -2,8 +2,8 @@
 // avenue, the lights of the cars and of the city far away.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LITE } from './assets.js?v=d78660e356';
-import { random } from './textures.js?v=d78660e356';
+import { LITE } from './assets.js?v=f8f2170ace';
+import { random } from './textures.js?v=f8f2170ace';
 
 // A soft round spot, bright in the middle.
 function spot() {

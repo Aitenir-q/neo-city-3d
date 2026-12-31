@@ -1,4 +1,4 @@
-import { s } from './ui.js?v=d78660e356';
+import { s } from './ui.js?v=f8f2170ace';
 
 const PATHS = {
   back: 'M15 5l-7 7 7 7',

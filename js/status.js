@@ -1,6 +1,6 @@
 // Whether a home is still free. There is no list of sales yet, so the states are drawn by lot, always the same for the
 // same home. A booking made by the visitor is kept on the device.
-import { sides, unitFloors } from './data/project.js?v=d78660e356';
+import { sides, unitFloors } from './data/project.js?v=f8f2170ace';
 
 const KEY = 'neo-city-bookings';
 const SOLD = 0.32, BOOKED = 0.44;
@@ -37,6 +37,9 @@ export function unitsOf(b, { floor = null, type = null } = {}) {
   return floors.flatMap((f) => b.layout.types.filter(({ id }) => !type || id === type)
     .flatMap(({ id }) => sides(b).map((mirrored) => unitId(b, { id, mirrored }, f))));
 }
+
+// What the visitor picked is not a booking until the sales office has made it one.
+export const statusName = (id) => (bookedHere(id) ? 'Ваш выбор' : STATUS[statusOf(id)]);
 
 export function countStatuses(ids) {
   const counts = { free: 0, booked: 0, sold: 0 };
