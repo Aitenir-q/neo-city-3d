@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUILDINGS } from '../data/project.js?v=f8f2170ace';
-import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
-import { LITE, VERSION } from './assets.js?v=f8f2170ace';
-import { placeOnPicture, surfacesOf } from './charts.js?v=f8f2170ace';
+import { BUILDINGS } from '../data/project.js?v=419f967728';
+import { pointInPolygon } from '../model/layout.js?v=419f967728';
+import { LITE, VERSION } from './assets.js?v=419f967728';
+import { placeOnPicture, surfacesOf } from './charts.js?v=419f967728';
 
 const ROOT = 'assets/light';
 // Sky, ground and lamps come first; the rest are beams of the sun.

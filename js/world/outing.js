@@ -1,9 +1,9 @@
 // The walk outdoors: where a visitor on foot can go, and the places worth seeing.
 import * as THREE from 'three';
-import { findPath } from '../model/layout.js?v=f8f2170ace';
-import { PLAZA, PLAZA_GROUNDS } from './plaza.js?v=f8f2170ace';
-import { chunk, pairs, toWorld, world } from './shapes.js?v=f8f2170ace';
-import { GROUNDS } from './yard.js?v=f8f2170ace';
+import { findPath } from '../model/layout.js?v=419f967728';
+import { PLAZA, PLAZA_GROUNDS } from './plaza.js?v=419f967728';
+import { chunk, pairs, toWorld, world } from './shapes.js?v=419f967728';
+import { GROUNDS } from './yard.js?v=419f967728';
 
 // Each place is [name, plan position of the visitor, what they look at].
 const PLACES = [

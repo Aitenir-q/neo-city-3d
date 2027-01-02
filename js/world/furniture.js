@@ -1,9 +1,9 @@
 // Furniture in a local frame: the front faces +z, the back (headboard, wall side) faces -z.
 import * as THREE from 'three';
-import { surface } from './assets.js?v=f8f2170ace';
-import { books, bouquet, model, part, pillow, round, tube } from './carpentry.js?v=f8f2170ace';
-import { COLLECTIONS, FINISH, mirror, pictures, taskChair } from './collections.js?v=f8f2170ace';
-import { board, carpet, fabric, film, grain, loops, painting, random, softEdge, softPatch, spines, workspace } from './textures.js?v=f8f2170ace';
+import { surface } from './assets.js?v=419f967728';
+import { books, bouquet, model, part, pillow, round, tube } from './carpentry.js?v=419f967728';
+import { COLLECTIONS, FINISH, mirror, pictures, taskChair } from './collections.js?v=419f967728';
+import { board, carpet, fabric, film, grain, loops, painting, random, softEdge, softPatch, spines, workspace } from './textures.js?v=419f967728';
 
 // Each style gets its own copies of the catalogue models' materials: upholstery is recoloured by
 // swapping the photographic texture for a plain colour, wood is tinted, and the geometry stays shared.

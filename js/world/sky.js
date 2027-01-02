@@ -3,8 +3,8 @@
 // the sun went down, and clouds lit from below. The shapes of the clouds take long to work out, so they are drawn once
 // and only coloured anew when the hour changes.
 import * as THREE from 'three';
-import { PANORAMA } from './assets.js?v=f8f2170ace';
-import { RANGE, range } from './mountains.js?v=f8f2170ace';
+import { PANORAMA } from './assets.js?v=419f967728';
+import { RANGE, range } from './mountains.js?v=419f967728';
 
 const COMMON = `
   varying vec2 vUv;

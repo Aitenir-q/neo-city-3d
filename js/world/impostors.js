@@ -2,8 +2,8 @@
 // half sphere above it, its colours apart from its shape; a tree of the wood is then a single card that is turned to the
 // eye and shows the three pictures nearest to where it is seen from, lit by the sun of the hour like everything else.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=f8f2170ace';
-import { mirrored } from './facade.js?v=f8f2170ace';
+import { LITE } from './assets.js?v=419f967728';
+import { mirrored } from './facade.js?v=419f967728';
 
 const SIDES = 8, FRAME = LITE ? 64 : 128;
 // Room left free round a tree in its picture.

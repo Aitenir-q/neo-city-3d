@@ -2,7 +2,7 @@
 // 1 is soft and round, 2 is straight, on thin black frames. A flat keeps to one of them (`set` in project.js). As in
 // furniture.js the front faces +z; `w` and `d` are the width and the depth of the piece.
 import * as THREE from 'three';
-import { bentBack, books, bouquet, bowl, model, part, pile, pillow, plate, puck, round, sheet, tube } from './carpentry.js?v=f8f2170ace';
+import { bentBack, books, bouquet, bowl, model, part, pile, pillow, plate, puck, round, sheet, tube } from './carpentry.js?v=419f967728';
 
 // What the built-in furniture of each collection is made of, and the panels behind the television: `wide` pieces with
 // a `gap` between them.

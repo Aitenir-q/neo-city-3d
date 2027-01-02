@@ -1,4 +1,4 @@
-import { h } from '../ui.js?v=f8f2170ace';
+import { h } from '../ui.js?v=419f967728';
 
 const GROUPS = [
   ['Комплекс', [['aerial', 'Общий вид сверху'], ['panorama', 'Вид с проспекта'], ['towers-front', 'Фасады башен'],

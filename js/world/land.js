@@ -1,7 +1,7 @@
 // The ground far and near is not one even green: broad patches of drier and darker grass break it up, and beyond the map
 // it is covered with the trees and roofs of the city.
 import * as THREE from 'three';
-import { random } from './textures.js?v=f8f2170ace';
+import { random } from './textures.js?v=419f967728';
 
 // Soft spots of several sizes whose edges meet, two different ones in red and green.
 function patches(size = 256) {
@@ -59,5 +59,26 @@ export function varied(material, { strength = 1, city = 0 } = {}) {
       }`);
   };
   material.customProgramCacheKey = () => `varied/${strength}/${city}`;
+  return material;
+}
+
+// Lets the ground melt into the sky painted behind it before it ends, `reach` metres from the middle or where the camera
+// sees no further. The haze alone has one colour all round and would leave a line against the sky.
+export function melting(material, reach) {
+  // A transparent material would be drawn after all the ground cover that lies on this one.
+  Object.assign(material, {
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.vertexShader = `varying vec2 vGone;\n${shader.vertexShader}`.replace('#include <fog_vertex>', `#include <fog_vertex>
+      vGone = vec2( length( ( modelMatrix * vec4( position, 1.0 ) ).xz ) / ${reach.toFixed(1)},
+        - mvPosition.z * ( projectionMatrix[ 2 ][ 2 ] + 1.0 ) / projectionMatrix[ 3 ][ 2 ] );`);
+    shader.fragmentShader = `varying vec2 vGone;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', `#include <fog_fragment>
+      gl_FragColor.a *= ( 1.0 - smoothstep( 0.4, 0.98, vGone.x ) ) * ( 1.0 - smoothstep( 0.3, 0.95, vGone.y ) );`);
+  };
+  material.customProgramCacheKey = () => `${key}/melting/${reach}`;
   return material;
 }

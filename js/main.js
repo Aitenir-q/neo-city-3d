@@ -1,17 +1,17 @@
-import { renderBar } from './bar.js?v=f8f2170ace';
-import { apartment, building, isOffice } from './data/project.js?v=f8f2170ace';
-import { currentStyle } from './data/styles.js?v=f8f2170ace';
-import { bookingDialog, detailsDialog } from './dialogs.js?v=f8f2170ace';
-import { icon } from './icons.js?v=f8f2170ace';
-import { h } from './ui.js?v=f8f2170ace';
-import { markerFactory } from './markers.js?v=f8f2170ace';
-import { aboutScreen } from './screens/about.js?v=f8f2170ace';
-import { galleryScreen } from './screens/gallery.js?v=f8f2170ace';
-import { favoritesScreen, searchScreen } from './screens/search.js?v=f8f2170ace';
-import { unitId } from './status.js?v=f8f2170ace';
-import { loadAssets } from './world/assets.js?v=f8f2170ace';
-import { createDirector } from './world/director.js?v=f8f2170ace';
-import { createStage } from './world/stage.js?v=f8f2170ace';
+import { renderBar } from './bar.js?v=419f967728';
+import { apartment, building, isOffice } from './data/project.js?v=419f967728';
+import { currentStyle } from './data/styles.js?v=419f967728';
+import { bookingDialog, detailsDialog } from './dialogs.js?v=419f967728';
+import { icon } from './icons.js?v=419f967728';
+import { h } from './ui.js?v=419f967728';
+import { markerFactory } from './markers.js?v=419f967728';
+import { aboutScreen } from './screens/about.js?v=419f967728';
+import { galleryScreen } from './screens/gallery.js?v=419f967728';
+import { favoritesScreen, searchScreen } from './screens/search.js?v=419f967728';
+import { unitId } from './status.js?v=419f967728';
+import { loadAssets } from './world/assets.js?v=419f967728';
+import { createDirector } from './world/director.js?v=419f967728';
+import { createStage } from './world/stage.js?v=419f967728';
 
 const PAGES = { search: searchScreen, favorites: favoritesScreen, gallery: galleryScreen, about: aboutScreen };
 

@@ -1,13 +1,13 @@
 // A whole storey cut open: every flat or office with its furniture, set into the footprint of the tower.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { apartment, sides } from '../data/project.js?v=f8f2170ace';
-import { WALL } from '../model/layout.js?v=f8f2170ace';
-import { part } from './carpentry.js?v=f8f2170ace';
-import { coarser } from './coarse.js?v=f8f2170ace';
-import { createCore } from './core.js?v=f8f2170ace';
-import { CUT, createInterior } from './interior.js?v=f8f2170ace';
-import { lamplit } from './lamps.js?v=f8f2170ace';
+import { apartment, sides } from '../data/project.js?v=419f967728';
+import { WALL } from '../model/layout.js?v=419f967728';
+import { part } from './carpentry.js?v=419f967728';
+import { coarser } from './coarse.js?v=419f967728';
+import { createCore } from './core.js?v=419f967728';
+import { CUT, createInterior } from './interior.js?v=419f967728';
+import { lamplit } from './lamps.js?v=419f967728';
 
 // Maps plan coordinates of a building onto its tower: child of the building frame.
 export function planFrame(b, elevation) {

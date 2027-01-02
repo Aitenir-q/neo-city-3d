@@ -1,13 +1,13 @@
 // One apartment in plan coordinates (x = across the plan, z = down the plan, y = up).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { isOffice } from '../data/project.js?v=f8f2170ace';
-import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=f8f2170ace';
-import { surface } from './assets.js?v=f8f2170ace';
-import { part } from './carpentry.js?v=f8f2170ace';
-import { BARE_WALL, FINISH } from './collections.js?v=f8f2170ace';
-import { furnish, greenery } from './furniture.js?v=f8f2170ace';
-import { carpetSquares, wallTiles } from './textures.js?v=f8f2170ace';
+import { isOffice } from '../data/project.js?v=419f967728';
+import { WALL, buildLayout, pointInPolygon } from '../model/layout.js?v=419f967728';
+import { surface } from './assets.js?v=419f967728';
+import { part } from './carpentry.js?v=419f967728';
+import { BARE_WALL, FINISH } from './collections.js?v=419f967728';
+import { furnish, greenery } from './furniture.js?v=419f967728';
+import { carpetSquares, wallTiles } from './textures.js?v=419f967728';
 
 export const CUT = 1.35;
 const DOOR = 2.3;

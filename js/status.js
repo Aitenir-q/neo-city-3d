@@ -1,6 +1,6 @@
 // Whether a home is still free. There is no list of sales yet, so the states are drawn by lot, always the same for the
 // same home. A booking made by the visitor is kept on the device.
-import { sides, unitFloors } from './data/project.js?v=f8f2170ace';
+import { sides, unitFloors } from './data/project.js?v=419f967728';
 
 const KEY = 'neo-city-bookings';
 const SOLD = 0.32, BOOKED = 0.44;

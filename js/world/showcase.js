@@ -3,7 +3,7 @@
 // tools/shop_windows.js. It is fetched when the district already stands on the screen; until then, and from afar, the
 // glass shows only light and vague shelves (facade.js).
 import * as THREE from 'three';
-import { LITE, VERSION } from './assets.js?v=f8f2170ace';
+import { LITE, VERSION } from './assets.js?v=419f967728';
 
 // Where the pictures lie: eight of the wall and eight of the window, two in a row, then the names, four in a row.
 export const BACK = 384, FRONT = 256, BOARD = 64, SIZE = [2048, 4 * (BACK + FRONT + BOARD)];

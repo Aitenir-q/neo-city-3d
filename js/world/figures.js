@@ -3,7 +3,7 @@
 // tubes. Metres; a figure stands on the ground at 0 and looks along +z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { finish } from './steps.js?v=f8f2170ace';
+import { finish } from './steps.js?v=419f967728';
 
 const { hypot, max, min, sin, sign, sqrt } = Math;
 

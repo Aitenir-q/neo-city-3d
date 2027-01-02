@@ -1,5 +1,5 @@
-import { rect as r } from '../geom.js?v=f8f2170ace';
-import { HOUSE_4 } from './cores.js?v=f8f2170ace';
+import { rect as r } from '../geom.js?v=419f967728';
+import { HOUSE_4 } from './cores.js?v=419f967728';
 
 // Traced from PDF page 43. Buildings 4 and 6 share these layouts.
 export default {

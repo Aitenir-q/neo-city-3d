@@ -1,29 +1,29 @@
 // The complex, laid out from the master plan (PDF page 15): the houses and what surrounds the plot. The yard is in
 // yard.js, the plaza in plaza.js; the surroundings come from the map (district.js).
 import * as THREE from 'three';
-import { BUILDINGS } from '../data/project.js?v=f8f2170ace';
-import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
-import { fleet } from './cars.js?v=f8f2170ace';
-import { createDistrict } from './district.js?v=f8f2170ace';
-import { createGrass } from './grass.js?v=f8f2170ace';
-import { createEveningLights } from './evening.js?v=f8f2170ace';
-import { LITE, surface } from './assets.js?v=f8f2170ace';
-import { facadeMaterials, lamplight, mirrored } from './facade.js?v=f8f2170ace';
-import { outdoorLook } from './grade.js?v=f8f2170ace';
-import { showRange } from './mountains.js?v=f8f2170ace';
-import { createOuting } from './outing.js?v=f8f2170ace';
-import { bystanders, createPeople } from './people.js?v=f8f2170ace';
-import { createPlaza } from './plaza.js?v=f8f2170ace';
-import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=f8f2170ace';
-import { varied } from './land.js?v=f8f2170ace';
-import { createSkylight, skylit } from './skylight.js?v=f8f2170ace';
-import { finish, spread } from './steps.js?v=f8f2170ace';
-import { lawn, pavers, random, slabs } from './textures.js?v=f8f2170ace';
-import { createSelection } from './selection.js?v=f8f2170ace';
-import { createVegetation } from './vegetation.js?v=f8f2170ace';
-import { createShops, createTower } from './tower.js?v=f8f2170ace';
-import { loadShowcase } from './showcase.js?v=f8f2170ace';
-import { BOUNDARY, createYard } from './yard.js?v=f8f2170ace';
+import { BUILDINGS } from '../data/project.js?v=419f967728';
+import { pointInPolygon } from '../model/layout.js?v=419f967728';
+import { fleet } from './cars.js?v=419f967728';
+import { createDistrict } from './district.js?v=419f967728';
+import { createGrass } from './grass.js?v=419f967728';
+import { createEveningLights } from './evening.js?v=419f967728';
+import { LITE, surface } from './assets.js?v=419f967728';
+import { facadeMaterials, lamplight, mirrored } from './facade.js?v=419f967728';
+import { outdoorLook } from './grade.js?v=419f967728';
+import { showRange } from './mountains.js?v=419f967728';
+import { createOuting } from './outing.js?v=419f967728';
+import { bystanders, createPeople } from './people.js?v=419f967728';
+import { createPlaza } from './plaza.js?v=419f967728';
+import { blockOf, ground, pairs, ribbon, slab, toWorld } from './shapes.js?v=419f967728';
+import { melting, varied } from './land.js?v=419f967728';
+import { createSkylight, skylit } from './skylight.js?v=419f967728';
+import { finish, spread } from './steps.js?v=419f967728';
+import { lawn, pavers, random, slabs } from './textures.js?v=419f967728';
+import { createSelection } from './selection.js?v=419f967728';
+import { createVegetation } from './vegetation.js?v=419f967728';
+import { createShops, createTower } from './tower.js?v=419f967728';
+import { loadShowcase } from './showcase.js?v=419f967728';
+import { BOUNDARY, createYard } from './yard.js?v=419f967728';
 
 // The hours for which the soft light is worked out.
 const STOPS = [6, 8, 10, 12, 14, 16, 18, 20, 21.5, 23];
@@ -81,7 +81,7 @@ export function createSite(assets) {
   showRange(assets.mountains);
   const group = new THREE.Group();
   const grass = varied(new THREE.MeshStandardMaterial({ map: lawn(88, 32, 35, 9), roughness: 1 }), { strength: 0.6 });
-  const meadow = varied(new THREE.MeshStandardMaterial({ map: lawn(72, 26, 34, 44), roughness: 1 }), { city: MAP });
+  const meadow = melting(varied(new THREE.MeshStandardMaterial({ map: lawn(72, 26, 34, 44), roughness: 1 }), { city: MAP }), LAND);
   const asphalt = surface(assets, 'asphalt_02', 8, { color: 0xa2a9b0 });
   const paving = new THREE.MeshStandardMaterial({ map: pavers(), roughness: 0.92 });
   const yardStone = new THREE.MeshStandardMaterial({ map: slabs(), roughness: 0.9 });

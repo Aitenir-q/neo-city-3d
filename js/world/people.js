@@ -1,11 +1,11 @@
 // People in the yard: a dozen figures (figures.js), each used several times in other clothes. They stand, sit and stroll
 // where the visitor passes by, and appear only to a visitor on foot.
 import * as THREE from 'three';
-import { LITE } from './assets.js?v=f8f2170ace';
-import { coarser } from './coarse.js?v=f8f2170ace';
-import { createFigure, thing } from './figures.js?v=f8f2170ace';
-import { toWorld } from './shapes.js?v=f8f2170ace';
-import { PARASOLS } from './yard.js?v=f8f2170ace';
+import { LITE } from './assets.js?v=419f967728';
+import { coarser } from './coarse.js?v=419f967728';
+import { createFigure, thing } from './figures.js?v=419f967728';
+import { toWorld } from './shapes.js?v=419f967728';
+import { PARASOLS } from './yard.js?v=419f967728';
 
 // From how many metres on a figure is drawn with a tenth of its corners.
 const PLAIN = LITE ? 9 : 16;

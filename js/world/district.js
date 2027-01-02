@@ -3,11 +3,11 @@
 // the city goes on with made-up quarters up to the horizon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DISTRICT } from '../data/district.js?v=f8f2170ace';
-import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
-import { LITE, surface } from './assets.js?v=f8f2170ace';
-import { varied } from './land.js?v=f8f2170ace';
-import { lawn, random, windows } from './textures.js?v=f8f2170ace';
+import { DISTRICT } from '../data/district.js?v=419f967728';
+import { pointInPolygon } from '../model/layout.js?v=419f967728';
+import { LITE, surface } from './assets.js?v=419f967728';
+import { varied } from './land.js?v=419f967728';
+import { lawn, random, windows } from './textures.js?v=419f967728';
 
 const CELL = 2;
 const pairs = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);

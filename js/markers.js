@@ -1,8 +1,8 @@
 // Labels pinned to points of the 3D world.
-import { isOffice, unitsPerFloor } from './data/project.js?v=f8f2170ace';
-import { icon } from './icons.js?v=f8f2170ace';
-import { countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=f8f2170ace';
-import { area, countText, h, unitName } from './ui.js?v=f8f2170ace';
+import { isOffice, unitsPerFloor } from './data/project.js?v=419f967728';
+import { icon } from './icons.js?v=419f967728';
+import { countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=419f967728';
+import { area, countText, h, unitName } from './ui.js?v=419f967728';
 
 const pin = (kind, onclick, ...children) => h('div', { class: `marker ${kind}` }, h('button', { onclick }, ...children));
 

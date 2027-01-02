@@ -1,7 +1,7 @@
 // The Kyrgyz range as it is seen from the plot, worked out from a map of heights by tools/make_mountains.py. It is painted
 // on the sky, far behind everything, and lit by the sun of the hour like the rest.
 import * as THREE from 'three';
-import { SOUTH, WEST } from './grade.js?v=f8f2170ace';
+import { SOUTH, WEST } from './grade.js?v=419f967728';
 
 export const range = {
   rangeColour: { value: null }, rangeShape: { value: null },
@@ -41,7 +41,8 @@ export const RANGE = `
     float third = at.y / 3.0;
     float east = texture2D( rangeShape, vec2( at.x, third + 2.0 / 3.0 ) ).r, north = texture2D( rangeShape, vec2( at.x, third + 1.0 / 3.0 ) ).r;
     float far = texture2D( rangeShape, vec2( at.x, third ) ).r;
-    vec2 lean = ( vec2( east, north ) * 255.0 - 128.0 ) / 127.0;
+    // Below the picture its last row runs on, and every bump of it would run down as a streak.
+    vec2 lean = ( vec2( east, north ) * 255.0 - 128.0 ) / 127.0 * smoothstep( - 0.6, 0.3, up );
     vec3 facing = vec3( - lean.x * W.x - lean.y * S.x, sqrt( max( 1.0 - dot( lean, lean ), 0.0 ) ), - lean.x * W.y - lean.y * S.y );
     far *= far * 95.0;
     vec3 lit = picture.rgb * ( rangeSun * max( dot( facing, rangeSunWay ), 0.0 ) + rangeSky * ( 0.6 + 0.4 * facing.y ) );

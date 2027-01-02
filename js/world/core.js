@@ -1,7 +1,7 @@
 // The lifts, stairs and corridors in the middle of a storey, cut open like the flats round them (plans/cores.js).
 import * as THREE from 'three';
-import { part } from './carpentry.js?v=f8f2170ace';
-import { CUT, fuse, shell } from './interior.js?v=f8f2170ace';
+import { part } from './carpentry.js?v=419f967728';
+import { CUT, fuse, shell } from './interior.js?v=419f967728';
 
 // Which way local +z points.
 const TURN = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 };

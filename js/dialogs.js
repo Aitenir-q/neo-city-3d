@@ -1,8 +1,8 @@
-import { favorites, toggleFavorite } from './favorites.js?v=f8f2170ace';
-import { icon } from './icons.js?v=f8f2170ace';
-import { schematic } from './schematic.js?v=f8f2170ace';
-import { bookedHere, setBooking } from './status.js?v=f8f2170ace';
-import { area, h, unitName } from './ui.js?v=f8f2170ace';
+import { favorites, toggleFavorite } from './favorites.js?v=419f967728';
+import { icon } from './icons.js?v=419f967728';
+import { schematic } from './schematic.js?v=419f967728';
+import { bookedHere, setBooking } from './status.js?v=419f967728';
+import { area, h, unitName } from './ui.js?v=419f967728';
 
 // Only the word is lowercased: the type letter (А, B) stays as it is.
 const inSentence = (text) => text[0].toLowerCase() + text.slice(1);

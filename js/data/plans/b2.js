@@ -1,5 +1,5 @@
-import { rect as r } from '../geom.js?v=f8f2170ace';
-import { HOUSE_2 } from './cores.js?v=f8f2170ace';
+import { rect as r } from '../geom.js?v=419f967728';
+import { HOUSE_2 } from './cores.js?v=419f967728';
 
 // Traced from PDF page 84. Coordinates are master drawing preview pixels; the floor is not mirrored.
 const TOP = 454, BOTTOM = 865, UPPER = 633, LOWER = 680, LEFT = 334.5, RIGHT = 1289;

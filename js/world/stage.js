@@ -3,20 +3,22 @@
 // Frames are drawn only when something changes.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { LITE } from './assets.js?v=f8f2170ace';
-import { mirrored } from './facade.js?v=f8f2170ace';
-import { createFrame } from './frame.js?v=f8f2170ace';
-import { createGlow } from './glow.js?v=f8f2170ace';
-import { graded } from './grade.js?v=f8f2170ace';
-import { lightLamps } from './lamps.js?v=f8f2170ace';
-import { createOcclusion } from './occlusion.js?v=f8f2170ace';
-import { lightRange } from './mountains.js?v=f8f2170ace';
-import { createPace } from './pace.js?v=f8f2170ace';
-import { createSky } from './sky.js?v=f8f2170ace';
+import { LITE } from './assets.js?v=419f967728';
+import { mirrored } from './facade.js?v=419f967728';
+import { createFrame } from './frame.js?v=419f967728';
+import { createGlow } from './glow.js?v=419f967728';
+import { graded } from './grade.js?v=419f967728';
+import { lightLamps } from './lamps.js?v=419f967728';
+import { createOcclusion } from './occlusion.js?v=419f967728';
+import { lightRange } from './mountains.js?v=419f967728';
+import { createPace } from './pace.js?v=419f967728';
+import { createSky } from './sky.js?v=419f967728';
 
 // The most one frame may advance an animation, so a slow frame never shows as a jump.
 const FRAME_CAP = 34;
-const MARKER_GAP = 38;
+// Stacked markers are added once they stand this many pixels apart, and left out again only when they would touch: with
+// one limit for both they would come and go at the slightest move.
+const MARKER_GAP = 38, MARKER_SIZE = 34;
 // What a marker needs beside its point, in pixels.
 const MARKER_ROOM = 80;
 // Numbers of houses nearer to each other than this many pixels cannot both be read.
@@ -97,7 +99,7 @@ export function createStage(host, markerLayer) {
   // Those waiting for the camera to arrive and those waiting for the picture to stand still.
   const arriving = [], resting = [];
   // `indoors` is set on leaving a walk: a flight from there would pass through the walls, so the camera jumps.
-  let flight = null, tween = null, walker = null, indoors = false, markers = [], inset = 0, shift = 0;
+  let flight = null, tween = null, walker = null, indoors = false, markers = [], stride = 1, inset = 0, shift = 0;
   const size = { w: 1, h: 1 };
   const picks = new Set();
   const invalidate = () => { dirty = true; };
@@ -204,12 +206,15 @@ export function createStage(host, markerLayer) {
       for (const item of waiting) item.visible = item === nearest;
       if (nearest) Object.assign(nearest, { side, x: side < 0 ? 0 : w, y: h * 0.6, behind: false });
     }
-    // Markers stacked up a facade are thinned out when they would pile on one another.
-    const taken = [];
-    for (const item of [...placed].sort((a, b) => Boolean(b.marker.keep) - Boolean(a.marker.keep))) {
-      if (!item.marker.stack || !item.visible) continue;
-      if (taken.some((y) => Math.abs(y - item.y) < MARKER_GAP)) item.visible = false;
-      else taken.push(item.y);
+    // Markers stacked up a facade are thinned out when they would pile on one another: to every second, fourth, eighth.
+    // So those on show stay where they are as the view comes nearer, and others only join them in between.
+    const stack = placed.filter(({ marker }) => marker.stack);
+    if (stack.length > 1) {
+      const gap = Math.min(...stack.slice(1).map(({ y }, i) => Math.abs(y - stack[i].y)));
+      while (stride > 1 && (stride / 2) * gap >= MARKER_GAP) stride /= 2;
+      while (stride < stack.length && stride * gap < MARKER_SIZE) stride *= 2;
+      const first = Math.max(0, stack.findIndex(({ marker }) => marker.keep));
+      stack.forEach((item, i) => { if ((i - first) % stride) item.behind = true; });
     }
     // Of two numbers of which one would cover most of the other, only the nearer is shown.
     const fronts = [];
@@ -392,6 +397,7 @@ export function createStage(host, markerLayer) {
     },
     setMarkers(next) {
       markers = next;
+      stride = 64;
       markerLayer.replaceChildren(...next.map((m) => m.element));
       arrange(next.filter((m) => m.spots));
       invalidate();

@@ -1,8 +1,8 @@
-import { BUILDINGS, apartment, building, isOffice, typeList } from '../data/project.js?v=f8f2170ace';
-import { favorites } from '../favorites.js?v=f8f2170ace';
-import { schematic } from '../schematic.js?v=f8f2170ace';
-import { statusName, statusOf, unitsOf } from '../status.js?v=f8f2170ace';
-import { area, h, plural, unitName } from '../ui.js?v=f8f2170ace';
+import { BUILDINGS, apartment, building, isOffice, typeList } from '../data/project.js?v=419f967728';
+import { favorites } from '../favorites.js?v=419f967728';
+import { schematic } from '../schematic.js?v=419f967728';
+import { statusName, statusOf, unitsOf } from '../status.js?v=419f967728';
+import { area, h, plural, unitName } from '../ui.js?v=419f967728';
 
 const BANDS = [
   ['any', 'Любая', 0, Infinity],

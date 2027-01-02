@@ -1,21 +1,21 @@
 // Moves the one 3D world between its views: district, building, storey, flat and walk.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=f8f2170ace';
-import { pointInPolygon } from '../model/layout.js?v=f8f2170ace';
-import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=f8f2170ace';
-import { createKit } from './furniture.js?v=f8f2170ace';
-import { createFloor, planFrame } from './floor.js?v=f8f2170ace';
-import { createCeiling, createInterior } from './interior.js?v=f8f2170ace';
-import { LITE, loadRooms } from './assets.js?v=f8f2170ace';
-import { createBaked, lightName, loadLight } from './baked.js?v=f8f2170ace';
-import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=f8f2170ace';
-import { lamplit, warmRooms } from './lamps.js?v=f8f2170ace';
-import { blockOf, chunk } from './shapes.js?v=f8f2170ace';
-import { createSite } from './site.js?v=f8f2170ace';
-import { REAL } from './vegetation.js?v=f8f2170ace';
-import { finish, spread } from './steps.js?v=f8f2170ace';
-import { createRing, createWalk, flatGround } from './walk.js?v=f8f2170ace';
+import { BUILDINGS, floorElevation, unitFloors, unitsPerFloor } from '../data/project.js?v=419f967728';
+import { pointInPolygon } from '../model/layout.js?v=419f967728';
+import { currentStyle, saveStyle, styleById } from '../data/styles.js?v=419f967728';
+import { createKit } from './furniture.js?v=419f967728';
+import { createFloor, planFrame } from './floor.js?v=419f967728';
+import { createCeiling, createInterior } from './interior.js?v=419f967728';
+import { LITE, loadRooms } from './assets.js?v=419f967728';
+import { createBaked, lightName, loadLight } from './baked.js?v=419f967728';
+import { adapted, hourNow, insideLook, onFoot, outdoorLook, pastWindows, roomsAbove, saveHour, setHour, throughWindows } from './grade.js?v=419f967728';
+import { lamplit, warmRooms } from './lamps.js?v=419f967728';
+import { blockOf, chunk } from './shapes.js?v=419f967728';
+import { createSite } from './site.js?v=419f967728';
+import { REAL } from './vegetation.js?v=419f967728';
+import { finish, spread } from './steps.js?v=419f967728';
+import { createRing, createWalk, flatGround } from './walk.js?v=419f967728';
 
 const UP = new THREE.Vector3(0, 1, 0);
 // Each takes up to a hundred megabytes of the graphics card.
@@ -331,14 +331,15 @@ export function createDirector(stage, assets, marker) {
     refine();
   }
 
-  // The vertical edge of the tower nearest to the camera carries the floor markers.
-  function nearestCorner(b, camera) {
+  // The vertical edge of the tower nearest to the eye carries the floor markers. They stay at the `last` one until
+  // another is clearly nearer, or they would jump to and fro between two edges equally far away.
+  function nearestCorner(b, eye, last) {
     const [d, w] = b.size;
     let best = null, score = Infinity;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         const corner = offset(b, sx * (w / 2 + 0.6), 0, sz * (d / 2 + 0.6)).add(frameOf(b).position);
-        const distance = Math.hypot(corner.x - camera.position.x, corner.z - camera.position.z);
+        const distance = Math.hypot(corner.x - eye.x, corner.z - eye.z) - (last?.equals(corner) ? 2 : 0);
         if (distance < score) { score = distance; best = corner; }
       }
     }
@@ -403,18 +404,25 @@ export function createDirector(stage, assets, marker) {
     const target = new THREE.Vector3(frame.position.x, b.height * 0.5, frame.position.z);
     const distance = fit(90, b.height * 1.38, 32);
     districtLight(target);
-    stage.fly(towerPosition(b, target, distance), target, {
+    const position = towerPosition(b, target, distance);
+    stage.fly(position, target, {
       over: heightOver(b.id),
       limits: { minDistance: distance * 0.55, maxDistance: distance * 1.8, minPolarAngle: 0.6, maxPolarAngle: 1.46 },
     });
     const markers = [];
+    // On the way there the numbers already stand where they will be seen from the end of it.
+    let corner = nearestCorner(b, position), arrived = false;
+    stage.arrived().then(() => { arrived = true; });
     for (let f = b.first; f <= b.floors; f++) {
       const height = floorElevation(b, f) + b.typical / 2;
       const point = new THREE.Vector3();
       markers.push({
         stack: true,
         keep: f === floor,
-        position: (camera) => point.copy(nearestCorner(b, camera)).setY(height),
+        position: (camera) => {
+          if (arrived) corner = nearestCorner(b, camera.position, corner);
+          return point.copy(corner).setY(height);
+        },
         behind: behind(b, point),
         element: marker.floor(b, f, f === floor),
       });

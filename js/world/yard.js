@@ -2,10 +2,10 @@
 // renders: driveway, garden, pond, pool, playgrounds and planting. Everything is in master plan pixels.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LITE, surface } from './assets.js?v=f8f2170ace';
-import { layer } from './plaza.js?v=f8f2170ace';
-import { along, beside, chunk, closed, ground, pairs, ribbon, rounded, slab, smoothed, toWorld, world } from './shapes.js?v=f8f2170ace';
-import { granite, slats, random, ripples } from './textures.js?v=f8f2170ace';
+import { LITE, surface } from './assets.js?v=419f967728';
+import { layer } from './plaza.js?v=419f967728';
+import { along, beside, chunk, closed, ground, pairs, ribbon, rounded, slab, smoothed, toWorld, world } from './shapes.js?v=419f967728';
+import { granite, slats, random, ripples } from './textures.js?v=419f967728';
 
 export const BOUNDARY = [642, 403, 1224, 497, 1186, 780, 1680, 887, 1617, 1299, 598, 1035];
 // The driveway runs round the plot just inside its boundary and joins the avenue at both ends of the plaza.

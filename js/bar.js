@@ -1,11 +1,11 @@
 // The bottom bar: building tabs, floor grid, flat card and main menu.
-import { BUILDINGS, isOffice } from './data/project.js?v=f8f2170ace';
-import { STYLES } from './data/styles.js?v=f8f2170ace';
-import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=f8f2170ace';
-import { icon } from './icons.js?v=f8f2170ace';
-import { STATUS, bookedHere, countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=f8f2170ace';
-import { area, h } from './ui.js?v=f8f2170ace';
-import { HOURS } from './world/grade.js?v=f8f2170ace';
+import { BUILDINGS, isOffice } from './data/project.js?v=419f967728';
+import { STYLES } from './data/styles.js?v=419f967728';
+import { favorites, isFavorite, toggleFavorite } from './favorites.js?v=419f967728';
+import { icon } from './icons.js?v=419f967728';
+import { STATUS, bookedHere, countStatuses, statusName, statusOf, unitId, unitsOf } from './status.js?v=419f967728';
+import { area, h } from './ui.js?v=419f967728';
+import { HOURS } from './world/grade.js?v=419f967728';
 
 const item = (label, value, kind = '') => h('div', { class: `fact ${kind}` }, h('span', null, label), h('strong', null, value));
 

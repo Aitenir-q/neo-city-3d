@@ -1,7 +1,7 @@
 // Flat and extruded shapes for the ground, drawn from outlines on the master plan. Outlines are flat lists of plan
 // pixels, [u, v, u, v, ...]; lines are lists of points.
 import * as THREE from 'three';
-import { MASTERPLAN } from '../data/project.js?v=f8f2170ace';
+import { MASTERPLAN } from '../data/project.js?v=419f967728';
 
 const { pxPerMetre, centre } = MASTERPLAN;
 export const toWorld = (u, v) => [(u - centre[0]) / pxPerMetre, (v - centre[1]) / pxPerMetre];

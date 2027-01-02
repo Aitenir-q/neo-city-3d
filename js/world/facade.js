@@ -2,9 +2,9 @@
 // offices are worked out for every pixel instead of being modelled: a 5 cm frame is then exactly as faint as it should
 // be from afar and never flickers. Behind the glass there are rooms, and the glass mirrors the sky and the other towers.
 import * as THREE from 'three';
-import { spots } from './land.js?v=f8f2170ace';
-import { RANGE, range } from './mountains.js?v=f8f2170ace';
-import { SHOWCASE, showcase } from './showcase.js?v=f8f2170ace';
+import { spots } from './land.js?v=419f967728';
+import { RANGE, range } from './mountains.js?v=419f967728';
+import { SHOWCASE, showcase } from './showcase.js?v=419f967728';
 
 // 1 when the lights are on in the evening, 0 by day.
 export const lamplight = { value: 0 };
